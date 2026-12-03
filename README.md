@@ -17,10 +17,22 @@ upgrades automatically to **OpenAI Whisper**, **GPT (RAG)** and **ElevenLabs**.
 
 ## Start the app (one click)
 
-Double-click **`start.bat`** in the project folder (or run it from a terminal). It will:
+Double-click **`start.bat`** in the project folder, or run it from PowerShell:
+
+```powershell
+.\start.bat
+```
+
+To start with two weeks of sample conversations for the analytics dashboard:
+
+```powershell
+.\start.bat --demo
+```
+
+On the first run, the launcher will:
 
 1. Check that Python 3.10+ and Node.js 18+ are installed.
-2. On the first run, install the backend and frontend packages and create `backend\.env`.
+2. Install missing backend/frontend packages and create `backend\.env` if needed.
 3. Start the backend API (port 8000) and the web app (port 5173) in minimized windows.
 4. Wait until both are ready, open the browser, and print:
 
@@ -38,7 +50,7 @@ Double-click **`start.bat`** in the project folder (or run it from a terminal). 
 
 - `start.bat --demo` also generates two weeks of sample conversations, so the analytics have data (first start only).
 - Running `start.bat` again while the app is up just reprints the links and login.
-- Double-click **`stop.bat`** to stop both servers.
+- Double-click **`stop.bat`** or run `.\stop.bat` from PowerShell to stop both servers.
 
 ### Admin portal credentials
 
@@ -54,20 +66,22 @@ demo-login hint while the default `admin` / `admin123` credentials are still in 
 
 ## Manual start
 
-**Backend** (Python 3.10+):
-```bash
-cd backend
+Open two PowerShell terminals in the project folder.
+
+**Backend** (Python 3.10+), in the first terminal:
+```powershell
+Set-Location backend
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-copy .env.example .env            # optional: add API keys, set SEED_DEMO_DATA=1 for demo analytics
-.venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-**Frontend** (Node 18+):
-```bash
-cd frontend
+**Frontend** (Node 18+), in the second terminal:
+```powershell
+Set-Location frontend
 npm install
-npm run dev                       # http://localhost:5173
+npm run dev
 ```
 
 - Customer voice support: <http://localhost:5173/>. Use **Chrome or Edge** for voice input.
