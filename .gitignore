@@ -10,3 +10,7 @@ backend/.env
 frontend/node_modules/
 frontend/dist/
 frontend/tests/screenshots/
+
+# Local tooling
+backend/.pip-tmp/
+backend/pip-install.log

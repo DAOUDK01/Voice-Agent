@@ -1,12 +1,23 @@
-fastapi>=0.115
-uvicorn[standard]>=0.32
-httpx>=0.28
+# Web / API (Flask modular monolith; waitress for production serving)
+Flask>=3.1,<4
+waitress>=3.0
 pydantic>=2.10
-numpy>=1.26
-scipy>=1.11
-scikit-learn>=1.5
-vaderSentiment>=3.3.2
-python-multipart>=0.0.19
-pyjwt>=2.10
 python-dotenv>=1.0
-pytest>=8.3
+httpx>=0.28
+
+# Security
+argon2-cffi>=25.1
+
+# RAG: persistent FAISS vector index + local multilingual embeddings
+numpy>=1.26
+faiss-cpu>=1.9
+sentence-transformers>=3.0
+scikit-learn>=1.5
+
+# NLP / speech / documents
+vaderSentiment>=3.3.2
+edge-tts>=7.0
+pypdf>=4.0
+
+# Tests
+pytest>=8.3,<9

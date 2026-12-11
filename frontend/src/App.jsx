@@ -1,60 +1,127 @@
-import { Suspense, createContext, lazy, useContext, useEffect, useState } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { api, auth } from "./api";
-const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
-const Analytics = lazy(() => import("./pages/admin/Analytics"));
-const Calls = lazy(() => import("./pages/admin/Calls"));
-const Dashboard = lazy(() => import("./pages/admin/Dashboard"));
-const KnowledgeBase = lazy(() => import("./pages/admin/KnowledgeBase"));
-const Login = lazy(() => import("./pages/admin/Login"));
-const Settings = lazy(() => import("./pages/admin/Settings"));
-const Tickets = lazy(() => import("./pages/admin/Tickets"));
-import CustomerCall from "./pages/CustomerCall";
-import { Loading } from "./components/ui";
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import {
+  Activity, BarChart3, BookOpen, ClipboardList, CreditCard, FileSearch, Gauge, Headphones, History, Home, LifeBuoy,
+  Lightbulb, Package, PhoneCall, RadioTower, ScrollText, ShieldCheck, Users, UserCog, FlaskConical,
+} from "lucide-react";
+import Layout from "./components/Layout";
+import { HOME, RequireRole, useAuth } from "./lib/auth";
+import { PageLoader } from "./components/ui";
 
-const AuthCtx = createContext(null);
-export const useAuth = () => useContext(AuthCtx);
+const Landing = lazy(() => import("./pages/public/Landing"));
+const Login = lazy(() => import("./pages/public/Login"));
+const Register = lazy(() => import("./pages/public/Register"));
 
-function AuthProvider({ children }) {
-  const [user, setUser] = useState(undefined); // undefined = checking
-  useEffect(() => {
-    if (!auth.token) { setUser(null); return; }
-    api("/api/auth/me").then((r) => setUser(r.user)).catch(() => { auth.clear(); setUser(null); });
-    const onLogout = () => setUser(null);
-    window.addEventListener("voicedesk:logout", onLogout);
-    return () => window.removeEventListener("voicedesk:logout", onLogout);
-  }, []);
-  const login = (token, u) => { auth.set(token); setUser(u); };
-  const logout = () => { auth.clear(); setUser(null); };
-  return <AuthCtx.Provider value={{ user, login, logout }}>{children}</AuthCtx.Provider>;
-}
+const CDashboard = lazy(() => import("./pages/customer/Dashboard"));
+const CCall = lazy(() => import("./pages/customer/Call"));
+const CPackages = lazy(() => import("./pages/customer/Packages"));
+const CTransactions = lazy(() => import("./pages/customer/Transactions"));
+const CComplaints = lazy(() => import("./pages/customer/Complaints"));
+const CComplaintDetail = lazy(() => import("./pages/customer/ComplaintDetail"));
+const CHistory = lazy(() => import("./pages/customer/History"));
 
-function RequireAdmin({ children }) {
+const AgentConsole = lazy(() => import("./pages/agent/AgentConsole"));
+
+const AOverview = lazy(() => import("./pages/admin/Overview"));
+const AInspector = lazy(() => import("./pages/admin/Inspector"));
+const AHealth = lazy(() => import("./pages/admin/Health"));
+const ATickets = lazy(() => import("./pages/admin/Tickets"));
+const ACustomers = lazy(() => import("./pages/admin/Customers"));
+const AStaff = lazy(() => import("./pages/admin/Staff"));
+const APackages = lazy(() => import("./pages/admin/Packages"));
+const AKnowledge = lazy(() => import("./pages/admin/Knowledge"));
+const AGaps = lazy(() => import("./pages/admin/Gaps"));
+const AOutages = lazy(() => import("./pages/admin/Outages"));
+const AAudit = lazy(() => import("./pages/admin/Audit"));
+const AEvaluation = lazy(() => import("./pages/admin/Evaluation"));
+
+const CUSTOMER_NAV = [
+  { items: [
+    { to: "/app", end: true, label: "Overview", icon: Home },
+    { to: "/app/call", label: "Voice support", icon: PhoneCall },
+    { to: "/app/packages", label: "Packages", icon: Package },
+    { to: "/app/transactions", label: "Transactions", icon: CreditCard },
+    { to: "/app/complaints", label: "Complaints", icon: LifeBuoy },
+    { to: "/app/history", label: "Conversation history", icon: History },
+  ] },
+];
+const AGENT_NAV = [{ items: [{ to: "/agent", label: "Support console", icon: Headphones }] }];
+const ADMIN_NAV = [
+  { label: "Insights", items: [
+    { to: "/admin", end: true, label: "Analytics", icon: BarChart3 },
+    { to: "/admin/inspector", label: "AI Decision Inspector", icon: FileSearch },
+    { to: "/admin/evaluation", label: "AI evaluation", icon: FlaskConical },
+    { to: "/admin/health", label: "Security & health", icon: Gauge },
+  ] },
+  { label: "Operations", items: [
+    { to: "/admin/tickets", label: "Complaints", icon: ClipboardList },
+    { to: "/admin/customers", label: "Customers", icon: Users },
+    { to: "/admin/staff", label: "Agents & roles", icon: UserCog },
+    { to: "/admin/outages", label: "Service notices", icon: RadioTower },
+  ] },
+  { label: "Catalog & knowledge", items: [
+    { to: "/admin/packages", label: "Package catalog", icon: Package },
+    { to: "/admin/knowledge", label: "Knowledge base", icon: BookOpen },
+    { to: "/admin/gaps", label: "Knowledge gaps", icon: Lightbulb },
+    { to: "/admin/audit", label: "Audit history", icon: ScrollText },
+  ] },
+];
+
+function PublicOnly({ children }) {
   const { user } = useAuth();
-  const loc = useLocation();
-  if (user === undefined) return <Loading />;
-  if (!user) return <Navigate to="/admin/login" replace state={{ from: loc.pathname }} />;
+  if (user === undefined) return <PageLoader />;
+  if (user) return <Navigate to={HOME[user.role]} replace />;
   return children;
 }
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Suspense fallback={<Loading />}>
+    <Suspense fallback={<PageLoader />}>
       <Routes>
-        <Route path="/" element={<CustomerCall />} />
-        <Route path="/admin/login" element={<Login />} />
-        <Route path="/admin" element={<RequireAdmin><AdminLayout /></RequireAdmin>}>
-          <Route index element={<Dashboard />} />
-          <Route path="calls" element={<Calls />} />
-          <Route path="knowledge" element={<KnowledgeBase />} />
-          <Route path="tickets" element={<Tickets />} />
-          <Route path="analytics" element={<Analytics />} />
-          <Route path="settings" element={<Settings />} />
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
+        <Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />
+
+        <Route path="/app" element={<RequireRole role="customer"><Layout nav={CUSTOMER_NAV} sub="Customer support" /></RequireRole>}>
+          <Route index element={<CDashboard />} />
+          <Route path="call" element={<CCall />} />
+          <Route path="packages" element={<CPackages />} />
+          <Route path="transactions" element={<CTransactions />} />
+          <Route path="complaints" element={<CComplaints />} />
+          <Route path="complaints/:id" element={<CComplaintDetail />} />
+          <Route path="history" element={<CHistory />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+
+        <Route path="/agent" element={<RequireRole role="agent"><Layout nav={AGENT_NAV} sub="Agent workspace" /></RequireRole>}>
+          <Route index element={<AgentConsole />} />
+          <Route path="tickets/:id" element={<AgentConsole />} />
+        </Route>
+
+        <Route path="/admin" element={<RequireRole role="admin"><Layout nav={ADMIN_NAV} sub="Administration" /></RequireRole>}>
+          <Route index element={<AOverview />} />
+          <Route path="inspector" element={<AInspector />} />
+          <Route path="evaluation" element={<AEvaluation />} />
+          <Route path="health" element={<AHealth />} />
+          <Route path="tickets" element={<ATickets />} />
+          <Route path="customers" element={<ACustomers />} />
+          <Route path="staff" element={<AStaff />} />
+          <Route path="outages" element={<AOutages />} />
+          <Route path="packages" element={<APackages />} />
+          <Route path="knowledge" element={<AKnowledge />} />
+          <Route path="gaps" element={<AGaps />} />
+          <Route path="audit" element={<AAudit />} />
+        </Route>
+        <Route path="*" element={<NotFound />} />
       </Routes>
-      </Suspense>
-    </AuthProvider>
+    </Suspense>
+  );
+}
+function NotFound() {
+  return (
+    <div className="state" style={{ minHeight: "80vh" }}>
+      <div className="state-icon"><Activity size={22} /></div>
+      <h4>Page not found</h4>
+      <a href="/">Go to the home page</a>
+    </div>
   );
 }

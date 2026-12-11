@@ -1,0 +1,1302 @@
+{
+ "generated": "2026-12-11 13:13:08",
+ "results": [
+  {
+   "backend": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+   "dimension": 384,
+   "load_seconds": 21.67,
+   "avg_query_ms": 46.1,
+   "n_answerable": 40,
+   "n_out_of_knowledge": 8,
+   "top1_accuracy": 0.85,
+   "recall_at_3": 0.975,
+   "by_language": {
+    "en": {
+     "n": 25,
+     "top1_accuracy": 0.88
+    },
+    "ur": {
+     "n": 7,
+     "top1_accuracy": 0.857
+    },
+    "roman_ur": {
+     "n": 8,
+     "top1_accuracy": 0.75
+    }
+   },
+   "recommended_threshold": {
+    "threshold": 0.56,
+    "answered": 21,
+    "correct": 20,
+    "wrong_answers": 1,
+    "answer_precision": 0.952,
+    "answer_recall": 0.5,
+    "out_of_knowledge_rejection": 1.0
+   },
+   "sweep": [
+    {
+     "threshold": 0.2,
+     "answered": 45,
+     "correct": 33,
+     "wrong_answers": 12,
+     "answer_precision": 0.733,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.25
+    },
+    {
+     "threshold": 0.21,
+     "answered": 45,
+     "correct": 33,
+     "wrong_answers": 12,
+     "answer_precision": 0.733,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.25
+    },
+    {
+     "threshold": 0.22,
+     "answered": 45,
+     "correct": 33,
+     "wrong_answers": 12,
+     "answer_precision": 0.733,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.25
+    },
+    {
+     "threshold": 0.23,
+     "answered": 45,
+     "correct": 33,
+     "wrong_answers": 12,
+     "answer_precision": 0.733,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.25
+    },
+    {
+     "threshold": 0.24,
+     "answered": 44,
+     "correct": 33,
+     "wrong_answers": 11,
+     "answer_precision": 0.75,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.375
+    },
+    {
+     "threshold": 0.25,
+     "answered": 43,
+     "correct": 33,
+     "wrong_answers": 10,
+     "answer_precision": 0.767,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.26,
+     "answered": 43,
+     "correct": 33,
+     "wrong_answers": 10,
+     "answer_precision": 0.767,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.27,
+     "answered": 43,
+     "correct": 33,
+     "wrong_answers": 10,
+     "answer_precision": 0.767,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.28,
+     "answered": 43,
+     "correct": 33,
+     "wrong_answers": 10,
+     "answer_precision": 0.767,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.29,
+     "answered": 43,
+     "correct": 33,
+     "wrong_answers": 10,
+     "answer_precision": 0.767,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.3,
+     "answered": 42,
+     "correct": 33,
+     "wrong_answers": 9,
+     "answer_precision": 0.786,
+     "answer_recall": 0.825,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.31,
+     "answered": 41,
+     "correct": 32,
+     "wrong_answers": 9,
+     "answer_precision": 0.78,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.32,
+     "answered": 41,
+     "correct": 32,
+     "wrong_answers": 9,
+     "answer_precision": 0.78,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.33,
+     "answered": 41,
+     "correct": 32,
+     "wrong_answers": 9,
+     "answer_precision": 0.78,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.34,
+     "answered": 41,
+     "correct": 32,
+     "wrong_answers": 9,
+     "answer_precision": 0.78,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.35,
+     "answered": 41,
+     "correct": 32,
+     "wrong_answers": 9,
+     "answer_precision": 0.78,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.36,
+     "answered": 41,
+     "correct": 32,
+     "wrong_answers": 9,
+     "answer_precision": 0.78,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.37,
+     "answered": 41,
+     "correct": 32,
+     "wrong_answers": 9,
+     "answer_precision": 0.78,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.38,
+     "answered": 40,
+     "correct": 32,
+     "wrong_answers": 8,
+     "answer_precision": 0.8,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.39,
+     "answered": 40,
+     "correct": 32,
+     "wrong_answers": 8,
+     "answer_precision": 0.8,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.4,
+     "answered": 40,
+     "correct": 32,
+     "wrong_answers": 8,
+     "answer_precision": 0.8,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.41,
+     "answered": 40,
+     "correct": 32,
+     "wrong_answers": 8,
+     "answer_precision": 0.8,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.42,
+     "answered": 40,
+     "correct": 32,
+     "wrong_answers": 8,
+     "answer_precision": 0.8,
+     "answer_recall": 0.8,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.43,
+     "answered": 37,
+     "correct": 30,
+     "wrong_answers": 7,
+     "answer_precision": 0.811,
+     "answer_recall": 0.75,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.44,
+     "answered": 36,
+     "correct": 29,
+     "wrong_answers": 7,
+     "answer_precision": 0.806,
+     "answer_recall": 0.725,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.45,
+     "answered": 34,
+     "correct": 27,
+     "wrong_answers": 7,
+     "answer_precision": 0.794,
+     "answer_recall": 0.675,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.46,
+     "answered": 34,
+     "correct": 27,
+     "wrong_answers": 7,
+     "answer_precision": 0.794,
+     "answer_recall": 0.675,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.47,
+     "answered": 33,
+     "correct": 26,
+     "wrong_answers": 7,
+     "answer_precision": 0.788,
+     "answer_recall": 0.65,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.48,
+     "answered": 30,
+     "correct": 24,
+     "wrong_answers": 6,
+     "answer_precision": 0.8,
+     "answer_recall": 0.6,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.49,
+     "answered": 30,
+     "correct": 24,
+     "wrong_answers": 6,
+     "answer_precision": 0.8,
+     "answer_recall": 0.6,
+     "out_of_knowledge_rejection": 0.5
+    },
+    {
+     "threshold": 0.5,
+     "answered": 28,
+     "correct": 23,
+     "wrong_answers": 5,
+     "answer_precision": 0.821,
+     "answer_recall": 0.575,
+     "out_of_knowledge_rejection": 0.625
+    },
+    {
+     "threshold": 0.51,
+     "answered": 28,
+     "correct": 23,
+     "wrong_answers": 5,
+     "answer_precision": 0.821,
+     "answer_recall": 0.575,
+     "out_of_knowledge_rejection": 0.625
+    },
+    {
+     "threshold": 0.52,
+     "answered": 27,
+     "correct": 22,
+     "wrong_answers": 5,
+     "answer_precision": 0.815,
+     "answer_recall": 0.55,
+     "out_of_knowledge_rejection": 0.625
+    },
+    {
+     "threshold": 0.53,
+     "answered": 26,
+     "correct": 22,
+     "wrong_answers": 4,
+     "answer_precision": 0.846,
+     "answer_recall": 0.55,
+     "out_of_knowledge_rejection": 0.75
+    },
+    {
+     "threshold": 0.54,
+     "answered": 24,
+     "correct": 21,
+     "wrong_answers": 3,
+     "answer_precision": 0.875,
+     "answer_recall": 0.525,
+     "out_of_knowledge_rejection": 0.875
+    },
+    {
+     "threshold": 0.55,
+     "answered": 23,
+     "correct": 20,
+     "wrong_answers": 3,
+     "answer_precision": 0.87,
+     "answer_recall": 0.5,
+     "out_of_knowledge_rejection": 0.875
+    },
+    {
+     "threshold": 0.56,
+     "answered": 21,
+     "correct": 20,
+     "wrong_answers": 1,
+     "answer_precision": 0.952,
+     "answer_recall": 0.5,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.57,
+     "answered": 21,
+     "correct": 20,
+     "wrong_answers": 1,
+     "answer_precision": 0.952,
+     "answer_recall": 0.5,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.58,
+     "answered": 21,
+     "correct": 20,
+     "wrong_answers": 1,
+     "answer_precision": 0.952,
+     "answer_recall": 0.5,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.59,
+     "answered": 21,
+     "correct": 20,
+     "wrong_answers": 1,
+     "answer_precision": 0.952,
+     "answer_recall": 0.5,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.6,
+     "answered": 19,
+     "correct": 18,
+     "wrong_answers": 1,
+     "answer_precision": 0.947,
+     "answer_recall": 0.45,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.61,
+     "answered": 15,
+     "correct": 14,
+     "wrong_answers": 1,
+     "answer_precision": 0.933,
+     "answer_recall": 0.35,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.62,
+     "answered": 13,
+     "correct": 13,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.325,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.63,
+     "answered": 12,
+     "correct": 12,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.3,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.64,
+     "answered": 12,
+     "correct": 12,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.3,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.65,
+     "answered": 12,
+     "correct": 12,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.3,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.66,
+     "answered": 10,
+     "correct": 10,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.25,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.67,
+     "answered": 9,
+     "correct": 9,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.225,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.68,
+     "answered": 9,
+     "correct": 9,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.225,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.69,
+     "answered": 8,
+     "correct": 8,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.2,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.7,
+     "answered": 6,
+     "correct": 6,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.15,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.71,
+     "answered": 5,
+     "correct": 5,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.125,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.72,
+     "answered": 4,
+     "correct": 4,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.1,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.73,
+     "answered": 4,
+     "correct": 4,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.1,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.74,
+     "answered": 2,
+     "correct": 2,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.05,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.75,
+     "answered": 2,
+     "correct": 2,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.05,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.76,
+     "answered": 1,
+     "correct": 1,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.025,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.77,
+     "answered": 1,
+     "correct": 1,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.025,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.78,
+     "answered": 1,
+     "correct": 1,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.025,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.79,
+     "answered": 1,
+     "correct": 1,
+     "wrong_answers": 0,
+     "answer_precision": 1.0,
+     "answer_recall": 0.025,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.8,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.81,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.82,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.83,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.84,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.85,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.86,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.87,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.88,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.89,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.9,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.91,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.92,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.93,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.94,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    },
+    {
+     "threshold": 0.95,
+     "answered": 0,
+     "correct": 0,
+     "wrong_answers": 0,
+     "answer_precision": null,
+     "answer_recall": 0.0,
+     "out_of_knowledge_rejection": 1.0
+    }
+   ],
+   "rows": [
+    {
+     "q": "How can I check my balance?",
+     "lang": "en",
+     "expected": "How do I check my prepaid balance?",
+     "top1": "How do I check my prepaid balance?",
+     "top1_score": 0.6016,
+     "top3": [
+      "How do I check my prepaid balance?",
+      "How do I check my remaining free minutes and MBs?",
+      "How do I recharge my balance in this sandbox?"
+     ]
+    },
+    {
+     "q": "what code do I dial to see my credit",
+     "lang": "en",
+     "expected": "How do I check my prepaid balance?",
+     "top1": "Can I make my own bundle?",
+     "top1_score": 0.4255,
+     "top3": [
+      "Can I make my own bundle?",
+      "How do I check my prepaid balance?",
+      "How do I check my remaining free minutes and MBs?"
+     ]
+    },
+    {
+     "q": "میں اپنا بیلنس کیسے چیک کروں؟",
+     "lang": "ur",
+     "expected": "How do I check my prepaid balance?",
+     "top1": "How do I check my prepaid balance?",
+     "top1_score": 0.4429,
+     "top3": [
+      "How do I check my prepaid balance?",
+      "How do I check my remaining free minutes and MBs?",
+      "How do I track my complaint?"
+     ]
+    },
+    {
+     "q": "balance check karne ka tareeqa kya hai",
+     "lang": "roman_ur",
+     "expected": "How do I check my prepaid balance?",
+     "top1": "How do I check my prepaid balance?",
+     "top1_score": 0.4315,
+     "top3": [
+      "How do I check my prepaid balance?",
+      "How do I recharge my balance in this sandbox?",
+      "How do I check my remaining free minutes and MBs?"
+     ]
+    },
+    {
+     "q": "how do I see remaining free minutes and MBs",
+     "lang": "en",
+     "expected": "How do I check my remaining free minutes and MBs?",
+     "top1": "How do I check my remaining free minutes and MBs?",
+     "top1_score": 0.7005,
+     "top3": [
+      "How do I check my remaining free minutes and MBs?",
+      "What are the base rates without a bundle?",
+      "How do I check my prepaid balance?"
+     ]
+    },
+    {
+     "q": "baqi MBs kaise check karun",
+     "lang": "roman_ur",
+     "expected": "How do I check my remaining free minutes and MBs?",
+     "top1": "How do I check my remaining free minutes and MBs?",
+     "top1_score": 0.5447,
+     "top3": [
+      "How do I check my remaining free minutes and MBs?",
+      "How do I check my prepaid balance?",
+      "How do I port my number to Jazz (MNP)?"
+     ]
+    },
+    {
+     "q": "scratch card se recharge kaise karte hain",
+     "lang": "roman_ur",
+     "expected": "How do I recharge with a scratch card?",
+     "top1": "How do I recharge with a scratch card?",
+     "top1_score": 0.6975,
+     "top3": [
+      "How do I recharge with a scratch card?",
+      "How do I recharge my balance in this sandbox?",
+      "How is a stolen handset blocked?"
+     ]
+    },
+    {
+     "q": "how to load a scratch card",
+     "lang": "en",
+     "expected": "How do I recharge with a scratch card?",
+     "top1": "How do I recharge with a scratch card?",
+     "top1_score": 0.6983,
+     "top3": [
+      "How do I recharge with a scratch card?",
+      "How do I activate a package in this app?",
+      "How is a stolen handset blocked?"
+     ]
+    },
+    {
+     "q": "کارڈ سے ریچارج کیسے کریں",
+     "lang": "ur",
+     "expected": "How do I recharge with a scratch card?",
+     "top1": "How do I recharge with a scratch card?",
+     "top1_score": 0.4222,
+     "top3": [
+      "How do I recharge with a scratch card?",
+      "How do I track my complaint?",
+      "How do I recharge my balance in this sandbox?"
+     ]
+    },
+    {
+     "q": "can I top up using JazzCash or my bank app",
+     "lang": "en",
+     "expected": "What recharge methods are available?",
+     "top1": "How do I get Jazz Advance (balance loan)?",
+     "top1_score": 0.6101,
+     "top3": [
+      "How do I get Jazz Advance (balance loan)?",
+      "How do I check my prepaid balance?",
+      "What APN should I use for Jazz internet?"
+     ]
+    },
+    {
+     "q": "is there tax on recharge",
+     "lang": "en",
+     "expected": "Is tax deducted when I recharge?",
+     "top1": "Is tax deducted when I recharge?",
+     "top1_score": 0.4772,
+     "top3": [
+      "Is tax deducted when I recharge?",
+      "How do I recharge my balance in this sandbox?",
+      "What recharge methods are available?"
+     ]
+    },
+    {
+     "q": "ریچارج پر ٹیکس کتنا کٹتا ہے",
+     "lang": "ur",
+     "expected": "Is tax deducted when I recharge?",
+     "top1": "Is tax deducted when I recharge?",
+     "top1_score": 0.4449,
+     "top3": [
+      "Is tax deducted when I recharge?",
+      "Can I make my own bundle?",
+      "What are the base rates without a bundle?"
+     ]
+    },
+    {
+     "q": "what is the helpline number",
+     "lang": "en",
+     "expected": "What is the Jazz helpline number?",
+     "top1": "What is the Jazz helpline number?",
+     "top1_score": 0.5958,
+     "top3": [
+      "What is the Jazz helpline number?",
+      "Can I make my own bundle?",
+      "Is there WhatsApp self-service?"
+     ]
+    },
+    {
+     "q": "helpline number kya hai",
+     "lang": "roman_ur",
+     "expected": "What is the Jazz helpline number?",
+     "top1": "What is the Jazz helpline number?",
+     "top1_score": 0.5931,
+     "top3": [
+      "What is the Jazz helpline number?",
+      "Can I make my own bundle?",
+      "How do I port my number to Jazz (MNP)?"
+     ]
+    },
+    {
+     "q": "ہیلپ لائن نمبر کیا ہے",
+     "lang": "ur",
+     "expected": "What is the Jazz helpline number?",
+     "top1": "How do I port my number to Jazz (MNP)?",
+     "top1_score": 0.4764,
+     "top3": [
+      "How do I port my number to Jazz (MNP)?",
+      "What is the Jazz helpline number?",
+      "Can I make my own bundle?"
+     ]
+    },
+    {
+     "q": "can I get support on WhatsApp",
+     "lang": "en",
+     "expected": "Is there WhatsApp self-service?",
+     "top1": "Is there WhatsApp self-service?",
+     "top1_score": 0.685,
+     "top3": [
+      "Is there WhatsApp self-service?",
+      "How do I activate international roaming?",
+      "How do I check my prepaid balance?"
+     ]
+    },
+    {
+     "q": "how do I take a loan when balance is finished",
+     "lang": "en",
+     "expected": "How do I get Jazz Advance (balance loan)?",
+     "top1": "How do I get Jazz Advance (balance loan)?",
+     "top1_score": 0.309,
+     "top3": [
+      "How do I get Jazz Advance (balance loan)?",
+      "How do I check my prepaid balance?",
+      "How do I recharge my balance in this sandbox?"
+     ]
+    },
+    {
+     "q": "advance balance kaise lein",
+     "lang": "roman_ur",
+     "expected": "How do I get Jazz Advance (balance loan)?",
+     "top1": "How do I recharge my balance in this sandbox?",
+     "top1_score": 0.3751,
+     "top3": [
+      "How do I recharge my balance in this sandbox?",
+      "How do I get Jazz Advance (balance loan)?",
+      "How do I check my prepaid balance?"
+     ]
+    },
+    {
+     "q": "ایڈوانس بیلنس کیسے حاصل کریں",
+     "lang": "ur",
+     "expected": "How do I get Jazz Advance (balance loan)?",
+     "top1": "How do I get Jazz Advance (balance loan)?",
+     "top1_score": 0.1472,
+     "top3": [
+      "How do I get Jazz Advance (balance loan)?",
+      "What recharge methods are available?",
+      "How do I port my number to Jazz (MNP)?"
+     ]
+    },
+    {
+     "q": "how do I get a duplicate SIM",
+     "lang": "en",
+     "expected": "How do I get a replacement (duplicate) SIM?",
+     "top1": "How do I get a replacement (duplicate) SIM?",
+     "top1_score": 0.7326,
+     "top3": [
+      "How do I get a replacement (duplicate) SIM?",
+      "Can SIM ownership be transferred?",
+      "How do I block a lost or stolen SIM?"
+     ]
+    },
+    {
+     "q": "nayi sim kaise milegi purani kharab ho gayi",
+     "lang": "roman_ur",
+     "expected": "How do I get a replacement (duplicate) SIM?",
+     "top1": "My SIM is PUK blocked. What should I do?",
+     "top1_score": 0.2956,
+     "top3": [
+      "My SIM is PUK blocked. What should I do?",
+      "How do I get a replacement (duplicate) SIM?",
+      "How do I block a lost or stolen SIM?"
+     ]
+    },
+    {
+     "q": "my sim asks for PUK code",
+     "lang": "en",
+     "expected": "My SIM is PUK blocked. What should I do?",
+     "top1": "My SIM is PUK blocked. What should I do?",
+     "top1_score": 0.6019,
+     "top3": [
+      "My SIM is PUK blocked. What should I do?",
+      "How do I block a lost or stolen SIM?",
+      "Can I make my own bundle?"
+     ]
+    },
+    {
+     "q": "can I transfer my number to my brother",
+     "lang": "en",
+     "expected": "Can SIM ownership be transferred?",
+     "top1": "Can SIM ownership be transferred?",
+     "top1_score": 0.4214,
+     "top3": [
+      "Can SIM ownership be transferred?",
+      "How do I port my number to Jazz (MNP)?",
+      "How do I block a lost or stolen SIM?"
+     ]
+    },
+    {
+     "q": "سم کی ملکیت کیسے تبدیل ہوتی ہے",
+     "lang": "ur",
+     "expected": "Can SIM ownership be transferred?",
+     "top1": "Can SIM ownership be transferred?",
+     "top1_score": 0.4638,
+     "top3": [
+      "Can SIM ownership be transferred?",
+      "Do bundles renew automatically?",
+      "How do I get a replacement (duplicate) SIM?"
+     ]
+    },
+    {
+     "q": "what APN should I set",
+     "lang": "en",
+     "expected": "What APN should I use for Jazz internet?",
+     "top1": "What APN should I use for Jazz internet?",
+     "top1_score": 0.4756,
+     "top3": [
+      "What APN should I use for Jazz internet?",
+      "How do I get internet settings automatically?",
+      "My mobile internet is not working. What can I try?"
+     ]
+    },
+    {
+     "q": "how can I get internet settings",
+     "lang": "en",
+     "expected": "How do I get internet settings automatically?",
+     "top1": "How do I get internet settings automatically?",
+     "top1_score": 0.6618,
+     "top3": [
+      "How do I get internet settings automatically?",
+      "My mobile internet is not working. What can I try?",
+      "I have weak signal or call drops. What can I do?"
+     ]
+    },
+    {
+     "q": "internet settings kaise mangwaein",
+     "lang": "roman_ur",
+     "expected": "How do I get internet settings automatically?",
+     "top1": "How do I get internet settings automatically?",
+     "top1_score": 0.6115,
+     "top3": [
+      "How do I get internet settings automatically?",
+      "My mobile internet is not working. What can I try?",
+      "How do I activate international roaming?"
+     ]
+    },
+    {
+     "q": "mobile data is not connecting what should I try",
+     "lang": "en",
+     "expected": "My mobile internet is not working. What can I try?",
+     "top1": "My mobile internet is not working. What can I try?",
+     "top1_score": 0.7173,
+     "top3": [
+      "My mobile internet is not working. What can I try?",
+      "How do I activate international roaming?",
+      "I have weak signal or call drops. What can I do?"
+     ]
+    },
+    {
+     "q": "does heavy rain affect my signal",
+     "lang": "en",
+     "expected": "I have weak signal or call drops. What can I do?",
+     "top1": "I have weak signal or call drops. What can I do?",
+     "top1_score": 0.6242,
+     "top3": [
+      "I have weak signal or call drops. What can I do?",
+      "How can I complain about a wrong deduction or signal problem?",
+      "My mobile internet is not working. What can I try?"
+     ]
+    },
+    {
+     "q": "calls keep dropping in my room",
+     "lang": "en",
+     "expected": "I have weak signal or call drops. What can I do?",
+     "top1": "I have weak signal or call drops. What can I do?",
+     "top1_score": 0.4962,
+     "top3": [
+      "I have weak signal or call drops. What can I do?",
+      "How do I block a lost or stolen SIM?",
+      "How do I recharge with a scratch card?"
+     ]
+    },
+    {
+     "q": "سگنل کمزور ہیں کیا کروں",
+     "lang": "ur",
+     "expected": "I have weak signal or call drops. What can I do?",
+     "top1": "I have weak signal or call drops. What can I do?",
+     "top1_score": 0.6,
+     "top3": [
+      "I have weak signal or call drops. What can I do?",
+      "How can I complain about a wrong deduction or signal problem?",
+      "What are the base rates without a bundle?"
+     ]
+    },
+    {
+     "q": "how do I use my number abroad",
+     "lang": "en",
+     "expected": "How do I activate international roaming?",
+     "top1": "How do I activate international roaming?",
+     "top1_score": 0.6045,
+     "top3": [
+      "How do I activate international roaming?",
+      "How do I get internet settings automatically?",
+      "How do I port my number to Jazz (MNP)?"
+     ]
+    },
+    {
+     "q": "bahar mulk mein roaming kaise on karein",
+     "lang": "roman_ur",
+     "expected": "How do I activate international roaming?",
+     "top1": "How do I activate international roaming?",
+     "top1_score": 0.5123,
+     "top3": [
+      "How do I activate international roaming?",
+      "My mobile internet is not working. What can I try?",
+      "Can SIM ownership be transferred?"
+     ]
+    },
+    {
+     "q": "I want to switch from another network to Jazz and keep my number",
+     "lang": "en",
+     "expected": "How do I port my number to Jazz (MNP)?",
+     "top1": "How do I port my number to Jazz (MNP)?",
+     "top1_score": 0.6557,
+     "top3": [
+      "How do I port my number to Jazz (MNP)?",
+      "What APN should I use for Jazz internet?",
+      "What is the Jazz helpline number?"
+     ]
+    },
+    {
+     "q": "do bundles renew automatically",
+     "lang": "en",
+     "expected": "Do bundles renew automatically?",
+     "top1": "Do bundles renew automatically?",
+     "top1_score": 0.7515,
+     "top3": [
+      "Do bundles renew automatically?",
+      "Can I make my own bundle?",
+      "How do I unsubscribe from a bundle?"
+     ]
+    },
+    {
+     "q": "what are the call rates without a package",
+     "lang": "en",
+     "expected": "What are the base rates without a bundle?",
+     "top1": "Can I make my own bundle?",
+     "top1_score": 0.5587,
+     "top3": [
+      "Can I make my own bundle?",
+      "What are the base rates without a bundle?",
+      "How do I get internet settings automatically?"
+     ]
+    },
+    {
+     "q": "can I build a custom bundle",
+     "lang": "en",
+     "expected": "Can I make my own bundle?",
+     "top1": "Can I make my own bundle?",
+     "top1_score": 0.5395,
+     "top3": [
+      "Can I make my own bundle?",
+      "How do I unsubscribe from a bundle?",
+      "Do bundles renew automatically?"
+     ]
+    },
+    {
+     "q": "my phone was stolen how do I block the handset",
+     "lang": "en",
+     "expected": "How is a stolen handset blocked?",
+     "top1": "How is a stolen handset blocked?",
+     "top1_score": 0.6506,
+     "top3": [
+      "How is a stolen handset blocked?",
+      "How do I block a lost or stolen SIM?",
+      "How do I recharge with a scratch card?"
+     ]
+    },
+    {
+     "q": "how do I track my complaint",
+     "lang": "en",
+     "expected": "How do I track my complaint?",
+     "top1": "How do I track my complaint?",
+     "top1_score": 0.7967,
+     "top3": [
+      "How do I track my complaint?",
+      "How can I complain about a wrong deduction or signal problem?",
+      "How do I check my prepaid balance?"
+     ]
+    },
+    {
+     "q": "how does package activation work in this app",
+     "lang": "en",
+     "expected": "How do I activate a package in this app?",
+     "top1": "How do I activate a package in this app?",
+     "top1_score": 0.7338,
+     "top3": [
+      "How do I activate a package in this app?",
+      "Can I deactivate a package from this app?",
+      "How do I unsubscribe from a bundle?"
+     ]
+    },
+    {
+     "q": "what is the capital of France",
+     "lang": "en",
+     "expected": null,
+     "top1": "How do I check my prepaid balance?",
+     "top1_score": 0.1445,
+     "top3": [
+      "How do I check my prepaid balance?",
+      "Is there WhatsApp self-service?",
+      "What is the Jazz helpline number?"
+     ]
+    },
+    {
+     "q": "who won the cricket match yesterday",
+     "lang": "en",
+     "expected": null,
+     "top1": "Can SIM ownership be transferred?",
+     "top1_score": 0.0323,
+     "top3": [
+      "Can SIM ownership be transferred?",
+      "How do I get a replacement (duplicate) SIM?",
+      "How do I track my complaint?"
+     ]
+    },
+    {
+     "q": "write me a python function",
+     "lang": "en",
+     "expected": null,
+     "top1": "Can I make my own bundle?",
+     "top1_score": 0.2359,
+     "top3": [
+      "Can I make my own bundle?",
+      "How do I activate a package in this app?",
+      "How do I get internet settings automatically?"
+     ]
+    },
+    {
+     "q": "best biryani recipe",
+     "lang": "en",
+     "expected": null,
+     "top1": "What recharge methods are available?",
+     "top1_score": 0.2488,
+     "top3": [
+      "What recharge methods are available?",
+      "How do I get Jazz Advance (balance loan)?",
+      "What is the Jazz helpline number?"
+     ]
+    },
+    {
+     "q": "does Jazz offer home fibre broadband installation",
+     "lang": "en",
+     "expected": null,
+     "top1": "What APN should I use for Jazz internet?",
+     "top1_score": 0.529,
+     "top3": [
+      "What APN should I use for Jazz internet?",
+      "What are the base rates without a bundle?",
+      "How do I get Jazz Advance (balance loan)?"
+     ]
+    },
+    {
+     "q": "what is the price of an iPhone at Jazz franchise",
+     "lang": "en",
+     "expected": null,
+     "top1": "What are the base rates without a bundle?",
+     "top1_score": 0.5504,
+     "top3": [
+      "What are the base rates without a bundle?",
+      "How do I get Jazz Advance (balance loan)?",
+      "How do I port my number to Jazz (MNP)?"
+     ]
+    },
+    {
+     "q": "کیا جاز کا دفتر اتوار کو کھلا ہوتا ہے",
+     "lang": "ur",
+     "expected": null,
+     "top1": "How do I get Jazz Advance (balance loan)?",
+     "top1_score": 0.4924,
+     "top3": [
+      "How do I get Jazz Advance (balance loan)?",
+      "What is the Jazz helpline number?",
+      "What APN should I use for Jazz internet?"
+     ]
+    },
+    {
+     "q": "jazz tv ka subscription kitne ka hai",
+     "lang": "roman_ur",
+     "expected": null,
+     "top1": "What are the base rates without a bundle?",
+     "top1_score": 0.5395,
+     "top3": [
+      "What are the base rates without a bundle?",
+      "How do I get Jazz Advance (balance loan)?",
+      "What APN should I use for Jazz internet?"
+     ]
+    }
+   ]
+  }
+ ]
+}

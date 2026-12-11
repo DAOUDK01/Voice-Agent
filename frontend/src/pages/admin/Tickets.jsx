@@ -1,160 +1,136 @@
-import { useEffect, useState } from "react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
-import { Search, Ticket } from "lucide-react";
-import { api, qs } from "../../api";
-import { Badge, Drawer, Empty, ErrorState, Loading, useAsync, useToast } from "../../components/ui";
-import { fmtDateTime, humanize, relTime } from "../../format";
-
-const STATUSES = ["open", "pending", "assigned", "in_review", "resolved"];
-const PRIORITIES = ["urgent", "high", "medium", "low"];
-const AGENTS = ["Sara Khan", "Ali Raza", "Hina Malik", "Usman Tariq"];
+import { useState } from "react";
+import { Search } from "lucide-react";
+import { api, qs } from "../../lib/api";
+import { useResource } from "../../lib/hooks";
+import { dateTime, relative, rupees, titleCase } from "../../lib/format";
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Modal, PriorityBadge, Select, Skeleton, StatusBadge, useToast } from "../../components/ui";
+import { DEPARTMENTS, JsonBlock, PageHead, PRIORITIES, TICKET_STATUSES } from "./common";
 
 function TicketDetail({ id, onClose, onChanged }) {
   const toast = useToast();
-  const [ticket, setTicket] = useState(null);
-  const [form, setForm] = useState(null);
+  const { data, error, reload } = useResource(`/api/admin/tickets/${id}`);
+  const agents = useResource("/api/agent/agents");
+  const [agentId, setAgentId] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(null);
-
-  useEffect(() => {
-    api(`/api/admin/tickets/${id}`)
-      .then((t) => { setTicket(t); setForm({ status: t.status, priority: t.priority, assigned_to: t.assigned_to || "", notes: t.notes || "" }); })
-      .catch((e) => setErr(e.message));
-  }, [id]);
-
-  const dirty = ticket && form && (form.status !== ticket.status || form.priority !== ticket.priority || (form.assigned_to || "") !== (ticket.assigned_to || "") || form.notes !== (ticket.notes || ""));
-
-  const save = async (override) => {
+  const reassign = async () => {
     setBusy(true);
     try {
-      const t = await api(`/api/admin/tickets/${id}`, { method: "PATCH", body: { ...form, ...override } });
-      setTicket(t);
-      setForm({ status: t.status, priority: t.priority, assigned_to: t.assigned_to || "", notes: t.notes || "" });
-      toast(override?.status === "resolved" ? `${t.reference} marked as resolved` : "Ticket updated");
-      onChanged();
+      await api(`/api/admin/tickets/${id}/reassign`, { method: "POST", body: { agent_id: Number(agentId), note: note || undefined } });
+      toast("Ticket reassigned", "success");
+      setAgentId(""); setNote("");
+      reload(); onChanged();
     } catch (e) { toast(e.message, "error"); } finally { setBusy(false); }
   };
-
+  const open = data && !["resolved", "closed"].includes(data.status);
   return (
-    <Drawer
-      title={ticket ? ticket.subject : "Ticket"}
-      subtitle={ticket && <>{ticket.reference} · opened {fmtDateTime(ticket.created_at)}</>}
-      onClose={onClose}
-      actions={ticket && ticket.status !== "resolved" && <button className="btn sm primary" onClick={() => save({ status: "resolved" })} disabled={busy}>Resolve</button>}
-    >
-      {err ? <ErrorState error={err} /> : !ticket ? <Loading /> : (
-        <>
+    <Modal open title={data ? `Complaint ${data.reference}` : "Complaint"} onClose={onClose} wide>
+      {error && <ErrorState error={error} onRetry={reload} />}
+      {!data && !error && <div className="col"><Skeleton h={24} /><Skeleton h={160} /></div>}
+      {data && (
+        <div className="col" style={{ gap: 18 }}>
+          <div className="row wrap">
+            <StatusBadge s={data.status} label={data.status_label} /><PriorityBadge p={data.priority} />
+            <Badge>{data.department?.name}</Badge><Badge>{data.category}</Badge>
+            {data.handover ? <Badge tone="violet">Live handover</Badge> : null}
+          </div>
           <dl className="kv">
-            <dt>Escalation reason</dt><dd>{ticket.reason}</dd>
-            <dt>Detected intent</dt><dd>{humanize(ticket.intent)}</dd>
-            <dt>Category</dt><dd>{ticket.category || "—"}</dd>
-            <dt>Last updated</dt><dd>{relTime(ticket.updated_at)}</dd>
-            {ticket.resolved_at && (<><dt>Resolved</dt><dd>{fmtDateTime(ticket.resolved_at)}</dd></>)}
+            <dt>Customer</dt><dd>{data.customer ? `${data.customer.full_name} · ${data.customer.masked_phone} · ${data.customer.city} · ${rupees(data.customer.balance_paisa)}` : "–"}</dd>
+            <dt>Reason</dt><dd>{data.reason}</dd>
+            <dt>Assigned agent</dt><dd>{data.agent_name || "Unassigned (queue)"}</dd>
+            <dt>Created</dt><dd>{dateTime(data.created_at)}</dd>
+            {data.resolution_notes && <><dt>Resolution</dt><dd>{data.resolution_notes}</dd></>}
+            {data.feedback && <><dt>Customer rating</dt><dd>{data.feedback.rating} / 5 {data.feedback.comment && `– ${data.feedback.comment}`}</dd></>}
           </dl>
-
-          <div className="section-title">Manage</div>
-          <div className="stack">
-            <div className="g-1-1">
-              <div className="field">
-                <label htmlFor="t-status">Status</label>
-                <select id="t-status" className="select" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                  {STATUSES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="t-priority">Priority</label>
-                <select id="t-priority" className="select" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
-                  {PRIORITIES.map((p) => <option key={p} value={p}>{humanize(p)}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="field">
-              <label htmlFor="t-agent">Assigned agent</label>
-              <input id="t-agent" className="input" list="agents" placeholder="Unassigned" value={form.assigned_to} onChange={(e) => setForm({ ...form, assigned_to: e.target.value })} />
-              <datalist id="agents">{AGENTS.map((a) => <option key={a} value={a} />)}</datalist>
-              <span className="hint">Assigning an agent to an open ticket moves it to “Assigned”.</span>
-            </div>
-            <div className="field">
-              <label htmlFor="t-notes">Internal notes</label>
-              <textarea id="t-notes" className="textarea" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Called the customer back, issued refund…" />
-            </div>
-            <div className="row" style={{ justifyContent: "flex-end" }}>
-              <button className="btn primary" onClick={() => save()} disabled={!dirty || busy}>{busy ? "Saving…" : "Save changes"}</button>
+          {data.summary && <div><div className="section-title" style={{ marginBottom: 6 }}>AI conversation summary</div><p className="small" style={{ whiteSpace: "pre-wrap" }} dir="auto">{data.summary}</p></div>}
+          {data.verification && <div><div className="section-title" style={{ marginBottom: 6 }}>Verification evidence</div><JsonBlock value={data.verification} /></div>}
+          <div>
+            <div className="section-title" style={{ marginBottom: 8 }}>Status timeline</div>
+            <div className="timeline">
+              {data.history.map((h, i) => (
+                <div key={i} className={`tl-item ${i === data.history.length - 1 ? "current" : "done"}`}>
+                  <div className="small bold">{titleCase(h.to_status)}</div>
+                  <div className="tiny muted">{dateTime(h.created_at)}{h.note ? ` · ${h.note}` : ""}</div>
+                </div>
+              ))}
             </div>
           </div>
-
-          <div className="section-title">Conversation transcript</div>
-          <div className="pre">{ticket.transcript || "No transcript"}</div>
-        </>
+          {data.notes?.length > 0 && (
+            <div>
+              <div className="section-title" style={{ marginBottom: 6 }}>Internal notes (staff only)</div>
+              {data.notes.map((n) => <div key={n.id} className="small" style={{ padding: "6px 0", borderBottom: "1px solid var(--line)" }}><b>{n.author}</b> · <span className="muted">{relative(n.created_at)}</span><br />{n.body}</div>)}
+            </div>
+          )}
+          <div>
+            <div className="section-title" style={{ marginBottom: 6 }}>Conversation</div>
+            <div className="transcript" style={{ maxHeight: 280, border: "1px solid var(--line)", borderRadius: 12 }}>
+              {data.messages.length === 0 && <p className="small muted">No messages.</p>}
+              {data.messages.map((m) => (
+                <div key={m.id} className={`bubble ${m.sender}`} dir="auto">
+                  {m.sender !== "system" && <div className="bubble-meta">{m.sender === "ai" ? "AI assistant" : m.sender === "agent" ? `Agent ${m.sender_name || ""}` : "Customer"} · {dateTime(m.created_at)}</div>}
+                  {m.text}
+                </div>
+              ))}
+            </div>
+          </div>
+          {open && (
+            <div className="card pad col" style={{ background: "var(--surface-2)" }}>
+              <strong>Reassign</strong>
+              <div className="row wrap" style={{ alignItems: "flex-end" }}>
+                <Field label="Agent" id="ra-agent">
+                  <Select id="ra-agent" value={agentId} onChange={setAgentId}
+                    options={[{ value: "", label: agents.data ? "Choose an agent" : "Loading…" },
+                      ...(agents.data?.items || []).filter((a) => a.id !== data.assigned_agent_id).map((a) => ({ value: String(a.id), label: `${a.full_name} · ${titleCase(a.department)} · ${a.availability} · ${a.active_tickets} active` }))]} />
+                </Field>
+                <Field label="Note (optional)" id="ra-note"><input id="ra-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></Field>
+                <Button variant="primary" disabled={!agentId} loading={busy} onClick={reassign}>Reassign</Button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
-    </Drawer>
+    </Modal>
   );
 }
 
 export default function Tickets() {
-  const { refreshTicketCount } = useOutletContext() || {};
-  const [params, setParams] = useSearchParams();
-  const [status, setStatus] = useState("");
-  const [priority, setPriority] = useState("");
+  const [f, setF] = useState({ status: "", priority: "", department: "", q: "" });
   const [search, setSearch] = useState("");
-  const [q, setQ] = useState("");
-  useEffect(() => { const t = setTimeout(() => setQ(search), 250); return () => clearTimeout(t); }, [search]);
-  const { data, loading, error, reload } = useAsync(() => api(`/api/admin/tickets${qs({ status, priority, search: q })}`), [status, priority, q]);
-  const openId = params.get("open");
-  const counts = data?.counts || {};
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-
+  const [sel, setSel] = useState(null);
+  const { data, error, loading, reload } = useResource(`/api/admin/tickets${qs(f)}`);
   return (
-    <div className="page">
-      <div className="page-h">
-        <div><h1>Escalation Tickets</h1><p>Issues the AI handed over to human agents, with full context.</p></div>
-      </div>
-
+    <div>
+      <PageHead title="Complaints" desc="All tickets across departments, prioritised by urgency." />
       <div className="row wrap" style={{ marginBottom: 14 }}>
-        <div className="tabs" role="tablist">
-          <button role="tab" aria-selected={!status} className={!status ? "active" : ""} onClick={() => setStatus("")}>All {total ? `(${total})` : ""}</button>
-          {STATUSES.map((s) => (
-            <button key={s} role="tab" aria-selected={status === s} className={status === s ? "active" : ""} onClick={() => setStatus(s)}>
-              {humanize(s)} {counts[s] ? `(${counts[s]})` : ""}
-            </button>
-          ))}
-        </div>
+        <form className="input-group" style={{ width: 280 }} onSubmit={(e) => { e.preventDefault(); setF({ ...f, q: search }); }}>
+          <Search size={16} aria-hidden />
+          <input className="input" placeholder="Reference, reason or customer" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search tickets" />
+        </form>
+        <Select label="Status" value={f.status} onChange={(v) => setF({ ...f, status: v })} style={{ width: 190 }} options={[{ value: "", label: "All statuses" }, ...TICKET_STATUSES.map((s) => ({ value: s, label: titleCase(s) }))]} />
+        <Select label="Priority" value={f.priority} onChange={(v) => setF({ ...f, priority: v })} style={{ width: 160 }} options={[{ value: "", label: "All priorities" }, ...PRIORITIES.map((p) => ({ value: p, label: titleCase(p) }))]} />
+        <Select label="Department" value={f.department} onChange={(v) => setF({ ...f, department: v })} style={{ width: 200 }} options={DEPARTMENTS} />
       </div>
-
-      <div className="card">
-        <div className="toolbar">
-          <div className="input-icon"><Search size={16} /><input className="input" placeholder="Search by reference, subject, agent…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search tickets" /></div>
-          <select className="select" value={priority} onChange={(e) => setPriority(e.target.value)} aria-label="Priority">
-            <option value="">All priorities</option>
-            {PRIORITIES.map((p) => <option key={p} value={p}>{humanize(p)}</option>)}
-          </select>
-        </div>
-        {error ? <div style={{ padding: 16 }}><ErrorState error={error} onRetry={reload} /></div> : loading && !data ? <Loading /> : data.tickets.length === 0 ? (
-          <Empty icon={Ticket} title={status || priority || q ? "No tickets match" : "No escalations yet"}>
-            {status || priority || q ? "Try a different filter." : "When the assistant escalates a call, the ticket appears here."}
-          </Empty>
-        ) : (
+      <Card>
+        {error && <ErrorState error={error} onRetry={reload} />}
+        {loading && !data && <div className="card-body col">{[1, 2, 3, 4].map((i) => <Skeleton key={i} h={40} />)}</div>}
+        {data && data.items.length === 0 && <EmptyState title="No complaints match these filters" />}
+        {data && data.items.length > 0 && (
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Ticket</th><th>Subject</th><th>Reason</th><th>Priority</th><th>Status</th><th>Agent</th><th>Created</th></tr></thead>
-              <tbody>
-                {data.tickets.map((t) => (
-                  <tr key={t.id} className={`clickable ${String(t.id) === openId ? "selected" : ""}`} onClick={() => setParams({ open: t.id })} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && setParams({ open: t.id })}>
-                    <td className="mono" style={{ whiteSpace: "nowrap" }}>{t.reference}</td>
-                    <td style={{ maxWidth: 280 }}><div className="truncate" style={{ fontWeight: 500 }}>{t.subject}</div><div className="small muted">{t.category}</div></td>
-                    <td style={{ maxWidth: 220 }} className="truncate small">{t.reason}</td>
-                    <td><Badge value={t.priority} /></td>
-                    <td><Badge value={t.status} /></td>
-                    <td>{t.assigned_to || <span className="muted">Unassigned</span>}</td>
-                    <td className="muted" style={{ whiteSpace: "nowrap" }}>{relTime(t.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
+              <thead><tr><th>Reference</th><th>Customer</th><th>Category</th><th>Department</th><th>Priority</th><th>Status</th><th>Agent</th><th>Updated</th></tr></thead>
+              <tbody>{data.items.map((t) => (
+                <tr key={t.id} className="clickable" tabIndex={0} onClick={() => setSel(t.id)} onKeyDown={(e) => e.key === "Enter" && setSel(t.id)}>
+                  <td className="bold small">{t.reference}{t.handover ? <Badge tone="violet" style={{ marginLeft: 6 }}>Live</Badge> : null}</td>
+                  <td className="small">{t.customer_name}</td><td className="small">{t.category}</td><td className="small">{t.department_name}</td>
+                  <td><PriorityBadge p={t.priority} /></td><td><StatusBadge s={t.status} label={t.status_label} /></td>
+                  <td className="small">{t.agent_name || <span className="muted">Queue</span>}</td><td className="small muted">{relative(t.updated_at)}</td>
+                </tr>
+              ))}</tbody>
             </table>
           </div>
         )}
-      </div>
-      {openId && <TicketDetail key={openId} id={openId} onClose={() => setParams({})} onChanged={() => { reload(); refreshTicketCount?.(); }} />}
+      </Card>
+      {sel && <TicketDetail id={sel} onClose={() => setSel(null)} onChanged={() => reload(true)} />}
     </div>
   );
 }

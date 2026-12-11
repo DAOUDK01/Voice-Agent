@@ -1,4 +1,7 @@
-"""Central configuration loaded from environment variables / .env file."""
+"""Central configuration loaded from environment variables / backend/.env.
+
+Secrets live only on the backend. Nothing here is ever sent to the browser.
+"""
 import os
 from pathlib import Path
 
@@ -12,36 +15,67 @@ except ImportError:  # dotenv is optional
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _bool(name: str, default: str = "0") -> bool:
+    return os.getenv(name, default).strip().lower() in ("1", "true", "yes", "on")
+
+
 class Config:
-    DATABASE_PATH: str = os.getenv("DATABASE_PATH", str(BASE_DIR / "data" / "voice_agent.db"))
+    PRODUCT_NAME = "AI Voice Assisstant For Automated Customer Support Using Intelligent Decision Making"
+    ENV: str = os.getenv("APP_ENV", "development")  # development | production | test
 
-    # Admin bootstrap account (change in production)
-    ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "admin")
-    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "admin123")
-    JWT_SECRET: str = os.getenv("JWT_SECRET", "change-me-in-production-use-a-long-random-secret")
-    JWT_EXPIRE_HOURS: int = int(os.getenv("JWT_EXPIRE_HOURS", "12"))
+    DATABASE_PATH: str = os.getenv("DATABASE_PATH", str(BASE_DIR / "data" / "jazz_support.db"))
+    VECTOR_DIR: str = os.getenv("VECTOR_DIR", str(BASE_DIR / "data" / "vectors"))
+    BACKUP_DIR: str = os.getenv("BACKUP_DIR", str(BASE_DIR / "data" / "backups"))
 
-    # External AI providers (all optional; local fallbacks are used when absent)
-    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
-    OPENAI_BASE_URL: str = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
-    OPENAI_CHAT_MODEL: str = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o")
-    OPENAI_STT_MODEL: str = os.getenv("OPENAI_STT_MODEL", "whisper-1")
-    OPENAI_TTS_MODEL: str = os.getenv("OPENAI_TTS_MODEL", "tts-1")
-    OPENAI_TTS_VOICE: str = os.getenv("OPENAI_TTS_VOICE", "alloy")
-    OPENAI_EMBED_MODEL: str = os.getenv("OPENAI_EMBED_MODEL", "text-embedding-3-small")
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-only-secret-change-me")
+    SESSION_HOURS: int = int(os.getenv("SESSION_HOURS", "12"))
+    SESSION_IDLE_MINUTES: int = int(os.getenv("SESSION_IDLE_MINUTES", "120"))
+    COOKIE_SECURE: bool = _bool("COOKIE_SECURE", "0")
 
-    ELEVENLABS_API_KEY: str = os.getenv("ELEVENLABS_API_KEY", "")
-    ELEVENLABS_VOICE_ID: str = os.getenv("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM")
-    ELEVENLABS_MODEL: str = os.getenv("ELEVENLABS_MODEL", "eleven_turbo_v2_5")
+    # Initial privileged accounts (provisioned, never self-registered)
+    ADMIN_PHONE: str = os.getenv("ADMIN_PHONE", "03000000001")
+    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "")
+    ADMIN_NAME: str = os.getenv("ADMIN_NAME", "Platform Administrator")
 
-    # "auto" = OpenAI embeddings when a key exists, otherwise local TF-IDF vectors
-    EMBEDDINGS_BACKEND: str = os.getenv("EMBEDDINGS_BACKEND", "local")
+    # ---- AI providers (all free tiers / local; none mandatory) ----
+    GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
+    GROQ_BASE_URL: str = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+    GROQ_LLM_MODEL: str = os.getenv("GROQ_LLM_MODEL", "openai/gpt-oss-20b")
+    GROQ_STT_MODEL: str = os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo")
+    OLLAMA_URL: str = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
+    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "")  # empty = Ollama disabled
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "auto")  # auto | groq | ollama | none
+    LLM_TIMEOUT: float = float(os.getenv("LLM_TIMEOUT", "12"))
 
-    CORS_ORIGINS: list[str] = os.getenv(
-        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-    ).split(",")
-    SEED_DEMO_DATA: bool = os.getenv("SEED_DEMO_DATA", "0") == "1"
-    HTTP_TIMEOUT: float = float(os.getenv("HTTP_TIMEOUT", "30"))
+    TTS_PROVIDER: str = os.getenv("TTS_PROVIDER", "edge")  # edge | browser
+    TTS_VOICE_EN: str = os.getenv("TTS_VOICE_EN", "en-US-JennyNeural")
+    TTS_VOICE_UR: str = os.getenv("TTS_VOICE_UR", "ur-PK-UzmaNeural")
+    TTS_TIMEOUT: float = float(os.getenv("TTS_TIMEOUT", "10"))
+
+    EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
+    EMBEDDINGS_BACKEND: str = os.getenv("EMBEDDINGS_BACKEND", "sentence-transformers")  # or "tfidf"
+    # Calibrated on evaluation/datasets/retrieval.json (see docs/AI_MODELS.md): answer if score >= MIN_SCORE,
+    # or score >= LOW_SCORE with a top-1 vs top-2 margin >= MIN_MARGIN.
+    RETRIEVAL_MIN_SCORE: float = float(os.getenv("RETRIEVAL_MIN_SCORE", "0.86"))
+    RETRIEVAL_LOW_SCORE: float = float(os.getenv("RETRIEVAL_LOW_SCORE", "0.78"))
+    RETRIEVAL_MIN_MARGIN: float = float(os.getenv("RETRIEVAL_MIN_MARGIN", "0.02"))
+
+    MAX_AUDIO_BYTES: int = int(os.getenv("MAX_AUDIO_BYTES", str(8 * 1024 * 1024)))
+    MAX_UPLOAD_BYTES: int = int(os.getenv("MAX_UPLOAD_BYTES", str(2 * 1024 * 1024)))
+
+    CORS_ORIGINS: list[str] = [o for o in os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o]
+
+    # Business rules
+    QUOTE_TTL_SECONDS: int = int(os.getenv("QUOTE_TTL_SECONDS", "300"))
+    TROUBLESHOOT_ESCALATE_AFTER: int = int(os.getenv("TROUBLESHOOT_ESCALATE_AFTER", "2"))
+    AGENT_MAX_ACTIVE_TICKETS: int = int(os.getenv("AGENT_MAX_ACTIVE_TICKETS", "5"))
+    LOGIN_MAX_ATTEMPTS: int = int(os.getenv("LOGIN_MAX_ATTEMPTS", "5"))
+    LOGIN_LOCK_MINUTES: int = int(os.getenv("LOGIN_LOCK_MINUTES", "15"))
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENV == "production"
 
 
 config = Config()

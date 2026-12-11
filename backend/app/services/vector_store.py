@@ -1,178 +1,262 @@
-"""Vector database for semantic knowledge retrieval (FR-KB-03, FR-KB-04).
+"""Persistent FAISS knowledge index with metadata, multilingual embeddings and safe rebuilds.
 
-Two embedding backends:
-- ``local``  : TF-IDF word (1-2 gram) + character (3-5 gram) vectors with domain synonym
-               expansion. Runs fully offline, refit on each knowledge-base save.
-- ``openai`` : OpenAI embedding model, vectors cached in SQLite per entry/content hash.
-
-Search is cosine similarity over an L2-normalised in-memory matrix (inner product index).
+* Embeddings: sentence-transformers (default intfloat/multilingual-e5-small, 384-d, local CPU)
+  with a TF-IDF fallback backend if the model cannot be loaded.
+* Persistence: data/vectors/{index.faiss, meta.json}. Files are written to temporaries and
+  atomically replaced, so a crash mid-rebuild never leaves a half-written index.
+* Safety: meta.json records the backend, model, dimension and a fingerprint of the published
+  documents. Any mismatch (model change, edited documents) triggers a full rebuild, so vectors
+  of different models/dimensions are never mixed.
+* Only *published* documents are indexed; the relational table is the source of truth.
 """
 import hashlib
+import json
+import logging
+import os
 import re
 import threading
-from datetime import datetime, timezone
+import time
+from pathlib import Path
 
-import httpx
 import numpy as np
-from scipy.sparse import hstack
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.preprocessing import normalize as l2_normalize
 
 from ..config import config
+from ..db import all_rows
 
-SYNONYMS = {
-    "package": "order", "parcel": "order", "shipment": "order delivery", "purchase": "order",
-    "money back": "refund", "reimburse": "refund", "reimbursement": "refund",
-    "send back": "return", "send it back": "return",
-    "charged": "charge billing", "invoice": "billing", "bill": "billing", "paid": "payment",
-    "login": "log in sign in account", "log in": "sign in account", "signin": "sign in",
-    "sign in": "log in account",
-    "passcode": "password", "forgot": "reset forgot",
-    "arrive": "delivery", "arrived": "delivery", "come": "delivery",
-    "shipping": "delivery shipping", "deliver": "delivery",
-    "broken": "damaged", "defective": "damaged", "faulty": "damaged",
-    "cost": "price fee", "fee": "price fee charge",
-    "hours": "opening hours open time", "open": "opening hours",
-    "talk": "contact", "call": "contact phone",
-    "billed": "charged charge billing", "two times": "twice", "double": "twice duplicate",
-    "where is": "track tracking status", "receipt": "invoice", "how much": "cost price fee",
-    "down": "not working", "crash": "not working error", "money": "refund", "e-mail": "email",
-    "available": "availability hours",
+log = logging.getLogger("vector_store")
+
+# Roman Urdu -> English query normalisation (validated in the retrieval evaluation set).
+ROMAN_TO_EN = {
+    "balance": "balance", "baqaya": "balance", "kaise": "how", "kese": "how", "kya": "what", "kitna": "how much", "kitne": "how many",
+    "recharge": "recharge", "load": "recharge", "karna": "do", "karen": "do", "karein": "do", "sim": "sim", "gum": "lost",
+    "chori": "stolen", "band": "block", "internet": "internet", "net": "internet", "nahi": "not", "chal": "working", "raha": "",
+    "rahi": "", "signal": "signal", "kamzor": "weak", "settings": "settings", "roaming": "roaming", "bahar": "abroad",
+    "mulk": "country", "advance": "advance", "qarz": "loan", "udhaar": "loan", "number": "number", "port": "port",
+    "malkiyat": "ownership", "malik": "owner", "tabdeel": "change", "nayi": "new", "naya": "new", "duplicate": "duplicate",
+    "helpline": "helpline", "shikayat": "complaint", "tax": "tax", "katoti": "deduction", "minute": "minutes", "minutes": "minutes",
+    "baqi": "remaining", "check": "check", "pata": "know", "chalega": "", "mera": "my", "meri": "my", "mujhe": "i", "hai": "is",
+    "puk": "puk", "code": "code", "package": "package", "khatam": "end", "unsubscribe": "unsubscribe", "bundle": "bundle",
 }
 
-_STOP = "english"
+
+def _fingerprint(docs: list[dict]) -> str:
+    h = hashlib.sha256()
+    for d in docs:
+        h.update(f"{d['id']}:{d['content_hash']}:{d['version']};".encode())
+    return h.hexdigest()
 
 
-def expand(text: str) -> str:
-    t = (text or "").lower()
-    extra = [v for k, v in SYNONYMS.items() if re.search(r"(?<![a-z])" + re.escape(k) + r"(?![a-z])", t)]
-    return t + (" " + " ".join(extra) if extra else "")
+def chunk_text(text: str, size: int = 600) -> list[str]:
+    paras = [p.strip() for p in re.split(r"\n{2,}", text) if p.strip()]
+    chunks, cur = [], ""
+    for p in paras:
+        if len(cur) + len(p) + 1 <= size:
+            cur = f"{cur}\n{p}".strip()
+        else:
+            if cur:
+                chunks.append(cur)
+            while len(p) > size:
+                cut = p.rfind(". ", 0, size)
+                cut = cut + 1 if cut > size // 2 else size
+                chunks.append(p[:cut].strip())
+                p = p[cut:].strip()
+            cur = p
+    if cur:
+        chunks.append(cur)
+    return chunks or [text[:size]]
 
 
-def entry_document(entry: dict) -> str:
-    # The question is repeated to weight it above the answer body.
-    parts = [entry["question"], entry["question"], entry.get("keywords") or "", entry["category"], entry["answer"]]
-    return expand(" ".join(parts))
+class _STBackend:
+    name = "sentence-transformers"
+
+    def __init__(self, model_name: str):
+        from sentence_transformers import SentenceTransformer
+
+        self.model_name = model_name
+        self.model = SentenceTransformer(model_name, device="cpu")
+        getdim = getattr(self.model, "get_embedding_dimension", None) or self.model.get_sentence_embedding_dimension
+        self.dim = getdim()
+        self._e5 = "e5" in model_name.lower()
+
+    def encode(self, texts: list[str], kind: str) -> np.ndarray:
+        if self._e5:
+            texts = [("query: " if kind == "query" else "passage: ") + t for t in texts]
+        v = self.model.encode(texts, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+        return v.astype("float32")
 
 
-def content_hash(entry: dict) -> str:
-    raw = f"{entry['question']}|{entry.get('keywords','')}|{entry['category']}|{entry['answer']}"
-    return hashlib.sha256(raw.encode()).hexdigest()
+class _TfidfBackend:
+    name = "tfidf"
 
-
-class OpenAIEmbedder:
     def __init__(self):
-        self.model = config.OPENAI_EMBED_MODEL
+        from sklearn.feature_extraction.text import TfidfVectorizer
 
-    def embed(self, texts: list[str]) -> np.ndarray:
-        resp = httpx.post(
-            f"{config.OPENAI_BASE_URL}/embeddings",
-            headers={"Authorization": f"Bearer {config.OPENAI_API_KEY}"},
-            json={"model": self.model, "input": texts},
-            timeout=config.HTTP_TIMEOUT,
-        )
-        resp.raise_for_status()
-        data = sorted(resp.json()["data"], key=lambda d: d["index"])
-        return np.array([d["embedding"] for d in data], dtype=np.float32)
+        self.model_name = "tfidf-char-wb"
+        self.vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4), sublinear_tf=True, min_df=1)
+        self.dim = 0
+        self._fitted = False
+
+    def fit(self, texts: list[str]):
+        self.vec.fit(texts or ["empty"])
+        self.dim = len(self.vec.vocabulary_)
+        self._fitted = True
+
+    def encode(self, texts: list[str], kind: str) -> np.ndarray:
+        m = self.vec.transform(texts).toarray().astype("float32")
+        norms = np.linalg.norm(m, axis=1, keepdims=True)
+        norms[norms == 0] = 1
+        return m / norms
+
+
+_backend_cache: dict = {}
+
+
+def get_backend():
+    key = (config.EMBEDDINGS_BACKEND, config.EMBEDDING_MODEL)
+    if key in _backend_cache:
+        return _backend_cache[key]
+    backend = None
+    if config.EMBEDDINGS_BACKEND in ("sentence-transformers", "local"):  # "local" = local model (legacy .env value)
+        try:
+            backend = _STBackend(config.EMBEDDING_MODEL)
+        except Exception as exc:  # model not downloaded / no torch
+            log.warning("Embedding model unavailable (%s); falling back to TF-IDF", exc)
+    if backend is None:
+        backend = _TfidfBackend()
+    _backend_cache[key] = backend
+    return backend
 
 
 class KnowledgeIndex:
     def __init__(self):
         self._lock = threading.RLock()
-        self.ids: list[int] = []
-        self.entries: dict[int, dict] = {}
-        self.matrix = None
-        self.backend = "local"
-        self._word = None
-        self._char = None
-        self.built_at: str | None = None
+        self.index = None
+        self.meta: dict = {}
+        self.items: list[dict] = []
+        self.last_error: str | None = None
 
-    # ------------------------------------------------------------------ build
-    def _use_openai(self) -> bool:
-        mode = config.EMBEDDINGS_BACKEND
-        return bool(config.OPENAI_API_KEY) and mode in ("openai", "auto")
+    @property
+    def dir(self) -> Path:
+        return Path(config.VECTOR_DIR)
 
-    def rebuild(self, conn) -> dict:
-        rows = conn.execute(
-            "SELECT id, question, answer, category, keywords FROM kb_entries WHERE status = 'active' ORDER BY id"
-        ).fetchall()
-        entries = [dict(r) for r in rows]
-        with self._lock:
-            self.entries = {e["id"]: e for e in entries}
-            self.ids = [e["id"] for e in entries]
-            self.built_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            if not entries:
-                self.matrix = None
-                return self.status()
-            if self._use_openai():
-                try:
-                    self.matrix = self._build_openai(conn, entries)
-                    self.backend = "openai"
-                    return self.status()
-                except Exception:  # network/API failure -> local vectors keep the system usable
-                    pass
-            self.matrix = self._build_local(entries)
-            self.backend = "local"
-        return self.status()
-
-    def _build_local(self, entries: list[dict]):
-        docs = [entry_document(e) for e in entries]
-        self._word = TfidfVectorizer(ngram_range=(1, 2), stop_words=_STOP, sublinear_tf=True, min_df=1)
-        self._char = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True, min_df=1)
-        w = self._word.fit_transform(docs) * 0.65
-        c = self._char.fit_transform(docs) * 0.35
-        return l2_normalize(hstack([w, c]).tocsr())
-
-    def _build_openai(self, conn, entries: list[dict]) -> np.ndarray:
-        embedder = OpenAIEmbedder()
-        vectors, missing = {}, []
-        for e in entries:
-            row = conn.execute(
-                "SELECT vector, content_hash FROM kb_embeddings WHERE entry_id = ? AND model = ?",
-                (e["id"], embedder.model),
-            ).fetchone()
-            if row and row["content_hash"] == content_hash(e):
-                vectors[e["id"]] = np.frombuffer(row["vector"], dtype=np.float32)
-            else:
-                missing.append(e)
-        if missing:
-            embs = embedder.embed([f"{e['question']}\n{e.get('keywords','')}\n{e['answer']}" for e in missing])
-            for e, v in zip(missing, embs):
-                vectors[e["id"]] = v
-                conn.execute(
-                    "INSERT OR REPLACE INTO kb_embeddings (entry_id, model, content_hash, vector) VALUES (?, ?, ?, ?)",
-                    (e["id"], embedder.model, content_hash(e), v.astype(np.float32).tobytes()),
-                )
-            conn.commit()
-        mat = np.vstack([vectors[e["id"]] for e in entries])
-        return mat / np.linalg.norm(mat, axis=1, keepdims=True).clip(min=1e-9)
-
-    # ----------------------------------------------------------------- search
-    def search(self, query: str, k: int = 3) -> list[tuple[dict, float]]:
-        with self._lock:
-            if self.matrix is None or not self.ids:
-                return []
-            if self.backend == "openai":
-                try:
-                    q = OpenAIEmbedder().embed([query])[0]
-                    q = q / max(np.linalg.norm(q), 1e-9)
-                    sims = self.matrix @ q
-                except Exception:
-                    return []
-            else:
-                qe = expand(query)
-                qv = hstack([self._word.transform([qe]) * 0.65, self._char.transform([qe]) * 0.35]).tocsr()
-                qv = l2_normalize(qv)
-                sims = (self.matrix @ qv.T).toarray().ravel()
-            order = np.argsort(-sims)[:k]
-            return [(self.entries[self.ids[i]], float(round(sims[i], 4))) for i in order if sims[i] > 0]
+    def _published(self, conn) -> list[dict]:
+        return all_rows(conn, "SELECT id, title, content, category, language, source_url, verification, content_hash, version, "
+                              "effective_date, last_verified_at FROM kb_documents WHERE status = 'published' ORDER BY id")
 
     def status(self) -> dict:
-        return {
-            "backend": self.backend,
-            "entries_indexed": len(self.ids),
-            "built_at": self.built_at,
-        }
+        return {"ready": self.index is not None, "backend": self.meta.get("backend"), "model": self.meta.get("model"),
+                "dimension": self.meta.get("dim"), "vectors": len(self.items), "documents": self.meta.get("documents"),
+                "built_at": self.meta.get("built_at"), "error": self.last_error}
+
+    def load_or_rebuild(self, conn) -> str:
+        import faiss
+
+        with self._lock:
+            docs = self._published(conn)
+            fp = _fingerprint(docs)
+            backend = get_backend()
+            meta_path, index_path = self.dir / "meta.json", self.dir / "index.faiss"
+            if meta_path.exists() and index_path.exists() and backend.name != "tfidf":
+                try:
+                    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                    if (meta.get("fingerprint") == fp and meta.get("backend") == backend.name and meta.get("model") == backend.model_name
+                            and meta.get("dim") == backend.dim):
+                        index = faiss.read_index(str(index_path))
+                        if index.ntotal == len(meta["items"]) and index.d == backend.dim:
+                            self.index, self.meta, self.items = index, meta, meta["items"]
+                            self.last_error = None
+                            return "loaded"
+                except Exception as exc:  # corrupt files -> rebuild
+                    log.warning("Vector index load failed: %s", exc)
+            self._rebuild(docs, fp)
+            return "rebuilt"
+
+    def rebuild(self, conn):
+        with self._lock:
+            docs = self._published(conn)
+            self._rebuild(docs, _fingerprint(docs))
+
+    def _rebuild(self, docs: list[dict], fp: str):
+        import faiss
+
+        backend = get_backend()
+        items, texts = [], []
+        for d in docs:
+            for i, chunk in enumerate(chunk_text(d["content"])):
+                items.append({"document_id": d["id"], "chunk": i, "title": d["title"], "text": chunk, "category": d["category"],
+                              "language": d["language"], "source_url": d["source_url"], "verification": d["verification"],
+                              "version": d["version"], "effective_date": d["effective_date"], "last_verified_at": d["last_verified_at"]})
+                texts.append(f"{d['title']}\n{chunk}")
+        try:
+            if isinstance(backend, _TfidfBackend):
+                backend.fit(texts)
+            dim = backend.dim
+            index = faiss.IndexFlatIP(dim) if dim else None
+            if texts and index is not None:
+                index.add(backend.encode(texts, "passage"))
+            meta = {"backend": backend.name, "model": backend.model_name, "dim": dim, "fingerprint": fp, "documents": len(docs),
+                    "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "items": items}
+            self.dir.mkdir(parents=True, exist_ok=True)
+            if index is not None and backend.name != "tfidf":
+                tmp_idx, tmp_meta = self.dir / "index.faiss.tmp", self.dir / "meta.json.tmp"
+                faiss.write_index(index, str(tmp_idx))
+                tmp_meta.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+                os.replace(tmp_idx, self.dir / "index.faiss")
+                os.replace(tmp_meta, self.dir / "meta.json")
+            self.index, self.meta, self.items = index, meta, items
+            self.last_error = None
+        except Exception as exc:
+            # Keep serving the previous index; surface the failure in health.
+            self.last_error = f"rebuild failed: {type(exc).__name__}"
+            log.exception("Vector index rebuild failed")
+            raise
+
+    @staticmethod
+    def normalise_query(query: str) -> str:
+        words = re.findall(r"[a-z]+", query.lower())
+        mapped = [ROMAN_TO_EN.get(w, w) for w in words]
+        return " ".join(w for w in mapped if w)
+
+    def search(self, query: str, k: int = 4, language: str | None = None) -> list[dict]:
+        with self._lock:
+            if self.index is None or not self.items or not query.strip():
+                return []
+            backend = get_backend()
+            queries = [query]
+            if language == "roman_ur":
+                norm = self.normalise_query(query)
+                if norm and norm != query.lower():
+                    queries.append(norm)
+            vecs = backend.encode(queries, "query")
+            best: dict[int, float] = {}
+            for v in vecs:
+                scores, idx = self.index.search(v.reshape(1, -1), min(k * 2, len(self.items)))
+                for s, i in zip(scores[0], idx[0]):
+                    if i >= 0:
+                        best[int(i)] = max(best.get(int(i), -1.0), float(s))
+            # one hit per document
+            seen, out = set(), []
+            for i, s in sorted(best.items(), key=lambda x: -x[1]):
+                it = self.items[i]
+                if it["document_id"] in seen:
+                    continue
+                seen.add(it["document_id"])
+                out.append({**it, "score": round(s, 4)})
+                if len(out) >= k:
+                    break
+            # Margin against the best hit from a *different* category: two documents on the same
+            # topic agree rather than compete, so they should not make the answer look ambiguous.
+            for hit in out:
+                rival = max((o["score"] for o in out if o["category"] != hit["category"]), default=0.0)
+                hit["margin"] = round(hit["score"] - rival, 4)
+            return out
+
+    @staticmethod
+    def is_relevant(hit: dict) -> bool:
+        """Calibrated relevance rule (score threshold, or lower score with a clear margin)."""
+        if hit["score"] >= config.RETRIEVAL_MIN_SCORE:
+            return True
+        return hit["score"] >= config.RETRIEVAL_LOW_SCORE and hit.get("margin", 0) >= config.RETRIEVAL_MIN_MARGIN
 
 
 knowledge_index = KnowledgeIndex()

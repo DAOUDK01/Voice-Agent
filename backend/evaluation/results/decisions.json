@@ -1,0 +1,70 @@
+{
+  "run_at": "2026-12-11T16:41:10",
+  "embeddings": "local",
+  "llm": "none (rules only)",
+  "targets": {
+    "language_accuracy": 0.9,
+    "intent_accuracy": 0.8,
+    "oos_rejection_recall": 0.9,
+    "false_rejection_rate_max": 0.05,
+    "escalation_recall": 0.95,
+    "escalation_precision": 0.85
+  },
+  "metrics": {
+    "n": 55,
+    "language_accuracy": 1.0,
+    "intent_accuracy": 1.0,
+    "intent_scored": 54,
+    "intent_by_language": {
+      "en": {
+        "n": 26,
+        "intent_accuracy": 1.0
+      },
+      "roman_ur": {
+        "n": 16,
+        "intent_accuracy": 1.0
+      },
+      "ur": {
+        "n": 12,
+        "intent_accuracy": 1.0
+      }
+    },
+    "oos_rejection_recall": 1.0,
+    "oos_n": 8,
+    "false_rejection_rate": 0.0,
+    "in_scope_n": 47,
+    "escalation_recall": 0.917,
+    "escalation_precision": 1.0,
+    "escalation_counts": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 1
+    },
+    "latency_ms_mean": 18.3,
+    "latency_ms_p95": 23.6
+  },
+  "target_met": {
+    "language_accuracy": true,
+    "intent_accuracy": true,
+    "oos_rejection_recall": true,
+    "false_rejection_rate": true,
+    "escalation_recall": false,
+    "escalation_precision": true
+  },
+  "errors": [
+    {
+      "text": "I need a duplicate SIM, mine is damaged",
+      "language": "en",
+      "intent": "sim_request",
+      "out_of_scope": false,
+      "escalate": true,
+      "pred_language": "en",
+      "pred_intent": "sim_request",
+      "pred_domain": "in_scope",
+      "action": "ANSWER",
+      "escalated": false,
+      "rejected": false,
+      "latency_ms": 47.1
+    }
+  ]
+}
