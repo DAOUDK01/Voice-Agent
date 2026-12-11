@@ -88,6 +88,15 @@ def pick_agent(conn, dept_id: int, exclude: int | None = None) -> dict | None:
     return None
 
 
+def notify_assigned(conn, ticket: dict, agent: dict) -> None:
+    """Tell the customer which agent now owns their complaint (shown as a popup in the customer portal)."""
+    dept = scalar(conn, "SELECT d.name FROM departments d JOIN users u ON u.department_id = d.id WHERE u.id = ?", (agent["id"],)) or "customer support"
+    ref = ticket["reference"] if not str(ticket["reference"]).startswith("tmp-") else scalar(conn, "SELECT reference FROM tickets WHERE id = ?", (ticket["id"],))
+    notify(conn, ticket["customer_id"], "ticket", f"Agent assigned to complaint {ref}",
+           f"{agent['full_name']} from {dept} is now handling your complaint. Keep your tracking ID {ref} for reference.",
+           f"/app/complaints/{ticket['id']}", dedupe_key=f"ticket:{ticket['id']}:assigned:{agent['id']}:{uuid.uuid4().hex[:8]}")
+
+
 def try_assign(conn, ticket: dict) -> dict | None:
     agent = pick_agent(conn, ticket["department_id"])
     if not agent:
@@ -97,6 +106,7 @@ def try_assign(conn, ticket: dict) -> dict | None:
                        (agent["id"], utcnow(), ticket["id"]))
     if cur.rowcount == 1:
         _history(conn, ticket["id"], ticket["status"], "assigned", None, f"Automatically assigned to {agent['full_name']}")
+        notify_assigned(conn, ticket, agent)
         return agent
     return None
 
@@ -223,6 +233,7 @@ def claim(conn, agent: dict, ticket_id: int) -> dict:
         if cur.rowcount != 1:
             raise conflict("already_claimed", "Another agent has already claimed this ticket")
         _history(conn, ticket_id, t["status"], "assigned", agent["id"], f"Claimed by {agent['full_name']}")
+        notify_assigned(conn, t, agent)
         audit(conn, agent, "ticket.claimed", "ticket", ticket_id)
     return get(conn, ticket_id)
 
@@ -288,6 +299,7 @@ def reassign(conn, actor: dict, ticket_id: int, new_agent_id: int, note: str | N
         conn.execute("UPDATE tickets SET assigned_agent_id = ?, department_id = ?, status = 'assigned', updated_at = ? WHERE id = ?",
                      (target["id"], target["department_id"], utcnow(), ticket_id))
         _history(conn, ticket_id, t["status"], "assigned", actor["id"], note or f"Reassigned to {target['full_name']}")
+        notify_assigned(conn, t, target)
         if t["conversation_id"] and t["handover"]:
             conn.execute("UPDATE conversations SET mode = 'handover_pending' WHERE id = ? AND mode = 'human'", (t["conversation_id"],))
             system_message(conn, t["conversation_id"], "Your chat is being transferred to another agent. Please stay connected.")

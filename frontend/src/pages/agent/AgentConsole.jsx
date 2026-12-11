@@ -606,6 +606,53 @@ function Workspace({ id, onListChange, onGone }) {
   );
 }
 
+// ------------------------------------------------------------------ assignment popup
+// Pops up when a ticket is assigned to this agent by the system or another agent/admin (not when
+// the agent claims it themselves: that ticket is already open on screen).
+function AssignmentAlerts({ selectedId, onOpen }) {
+  const known = useRef(null);
+  const [queue, setQueue] = useState([]);
+  const check = useCallback(async () => {
+    let items;
+    try { items = (await api("/api/agent/tickets?scope=mine")).items; } catch { return; }
+    const open = items.filter((t) => ["assigned", "in_progress", "awaiting_customer"].includes(t.status));
+    if (known.current === null) {
+      known.current = new Set(open.filter((t) => t.status !== "assigned").map((t) => t.id)); // first load: announce only not-yet-accepted tickets
+    }
+    const fresh = open.filter((t) => !known.current.has(t.id));
+    fresh.forEach((t) => known.current.add(t.id));
+    const show = fresh.filter((t) => t.id !== selectedId);
+    if (show.length) setQueue((q) => [...q, ...show]);
+  }, [selectedId]);
+  useEffect(() => { check(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useInterval(check, 4000);
+  const t = queue[0];
+  if (!t) return null;
+  const next = (open) => { setQueue((q) => q.slice(1)); if (open) onOpen(t.id); };
+  return (
+    <Modal open title="New ticket assigned to you" onClose={() => next(false)} labelledBy="assign-alert-title"
+      footer={<><Button onClick={() => next(false)}>Later</Button><Button variant="primary" icon={Headphones} onClick={() => next(true)}>Open ticket</Button></>}>
+      <div className="col" style={{ gap: 12 }} data-testid="assignment-alert">
+        <div className="row between wrap" style={{ gap: 8, padding: "12px 14px", borderRadius: 12, background: "var(--surface-2)", border: "1px dashed var(--line-strong)" }}>
+          <div>
+            <div className="tiny muted">Ticket</div>
+            <div className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: ".04em" }}>{t.reference}</div>
+          </div>
+          <div className="row" style={{ gap: 6 }}><PriorityBadge p={t.priority} />{t.handover ? <Badge tone="violet">Live handover</Badge> : <Badge>Logged complaint</Badge>}</div>
+        </div>
+        <dl className="kv">
+          <dt>Customer</dt><dd>{t.customer_name}</dd>
+          <dt>Issue</dt><dd>{t.category} · {t.department_name}</dd>
+          <dt>Reason</dt><dd dir="auto">{t.reason}</dd>
+          <dt>Opened</dt><dd>{relative(t.created_at)}</dd>
+        </dl>
+        <p className="tiny muted">{t.handover ? "The customer is waiting in a live chat. Open the ticket and send a reply to connect." : "Open the ticket and reply; your first reply connects you to the customer."}
+          {queue.length > 1 ? ` ${queue.length - 1} more new ticket(s) after this.` : ""}</p>
+      </div>
+    </Modal>
+  );
+}
+
 // ------------------------------------------------------------------ page
 export default function AgentConsole() {
   const { id } = useParams();
@@ -624,6 +671,7 @@ export default function AgentConsole() {
       {header}
       {me.error && <div style={{ marginBottom: 14 }}><Alert tone="red" icon={AlertTriangle}>{me.error.message}</Alert></div>}
       {offline && <div style={{ marginBottom: 14 }}><Alert tone="blue">You're offline, so new escalations won't be assigned to you. Set yourself Online to receive queued tickets automatically.</Alert></div>}
+      <AssignmentAlerts selectedId={selectedId} onOpen={(tid) => navigate(`/agent/tickets/${tid}`)} />
       <div className="ac-split">
         <TicketList selectedId={selectedId} onSelect={(tid) => navigate(`/agent/tickets/${tid}`)} refreshKey={refreshKey} />
         {selectedId ? <Workspace key={selectedId} id={selectedId} onListChange={bump} onGone={onGone} />

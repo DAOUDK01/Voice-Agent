@@ -86,6 +86,7 @@ export default function useVoiceCall() {
   };
 
   const stopPlayback = useCallback(() => {
+    if (r.agentAudio) { try { r.agentAudio.pause(); } catch { /* ignore */ } r.agentAudio = null; }
     r.ttsAbort?.abort();
     r.ttsAbort = null;
     // Release the awaiting speak() call; otherwise the serialised turn queue would hang forever
@@ -858,6 +859,22 @@ export default function useVoiceCall() {
     if (r.retryText) { const t = r.retryText; r.retryText = null; sendText(t); }
   }, [r, sendText]);
 
+  // Agent replies during a handover: queued, one after another, through the same female server voice.
+  const readAgentMessage = (m) => {
+    r.agentVoice = (r.agentVoice || Promise.resolve()).then(async () => {
+      if (mutedRef.current || r.ended || !r.handover) return;
+      try {
+        const lang = /[؀-ۿ]/.test(m.text) ? "ur" : "en";
+        const res = await api("/api/assistant/tts", { method: "POST", body: { text: m.text.slice(0, 600), language: lang }, raw: true });
+        const url = URL.createObjectURL(await res.blob());
+        const audio = new Audio(url);
+        r.agentAudio = audio;
+        await new Promise((done) => { audio.onended = done; audio.onerror = done; audio.play().catch(done); });
+        URL.revokeObjectURL(url);
+      } catch { /* voice unavailable: the message is still shown on screen */ }
+    });
+  };
+
   // ------------------------------------------------------------------ polling (agent messages, handover state)
   useEffect(() => {
     let stop = false;
@@ -867,7 +884,12 @@ export default function useVoiceCall() {
       if (r.convId && document.visibilityState === "visible" && statusRef.current !== "processing") {
         try {
           const out = await api(`/api/assistant/conversations/${r.convId}?after=${r.lastId || 0}`);
-          if (out.messages?.length) mergeMessages(out.messages);
+          if (out.messages?.length) {
+            const fromAgent = out.messages.filter((m) => m.sender === "agent");
+            mergeMessages(out.messages.map((m) => (m.sender === "agent" || m.sender === "system" ? { ...m, fresh: true } : m)));
+            // A support agent's reply is also read aloud (female voice) unless the speaker is muted.
+            if (fromAgent.length && r.handover && !mutedRef.current) fromAgent.forEach((m) => readAgentMessage(m));
+          }
           setConversation(out.conversation);
           const ho = out.conversation.mode !== "ai";
           if (ho && !r.handover) {

@@ -344,6 +344,16 @@ table.table { width: 100%; border-collapse: collapse; }
 .footer-note { font-size: 12px; color: var(--muted); text-align: center; padding: 18px; }
 
 
+/* ---- support agent message (call page) ---- */
+.support-msg { width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 8px 28px rgba(0,0,0,.08); animation: pop .35s ease-out; }
+.support-msg-head { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.support-avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--red); color: #fff; }
+.support-msg-text { font-size: 16px; line-height: 1.55; }
+
+/* ---- complaint token popup ---- */
+.ticket-token { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--red-soft); color: var(--red-600); border: 1px dashed var(--red); }
+.ticket-token-ref { font-size: 24px; font-weight: 800; letter-spacing: .04em; color: var(--ink); }
+
 /* ---- live speech captions ---- */
 .caption-box { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .caption-label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }

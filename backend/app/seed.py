@@ -146,40 +146,19 @@ def seed_demo(conn, reset: bool = False) -> dict:
             if role == "agent":
                 conn.execute("INSERT INTO agent_status (user_id, availability, updated_at) VALUES (?, 'offline', ?) "
                              "ON CONFLICT(user_id) DO UPDATE SET availability = 'offline'", (uid, utcnow()))
+        from .demo_history import build_ledger, build_support_history
+
+        customers = {}
         for i, (name, phone, balance, city, pkg_code, used) in enumerate(DEMO_CUSTOMERS):
             uid = _create_user(conn, "customer", name, phone, DEMO_PASSWORDS["customer"])
+            conn.execute("UPDATE users SET created_at = ? WHERE id = ?", (iso(now_dt - timedelta(days=92)), uid))
             conn.execute("INSERT INTO accounts (user_id, msisdn, balance_paisa, city, created_at, updated_at) VALUES (?, ?, 0, ?, ?, ?)",
-                         (uid, phone, city, iso(now_dt - timedelta(days=90)), utcnow()))
+                         (uid, phone, city, iso(now_dt - timedelta(days=92)), utcnow()))
             acc_id = scalar(conn, "SELECT id FROM accounts WHERE user_id = ?", (uid,))
-            running = 0
-            pkg = one(conn, "SELECT * FROM packages WHERE code = ?", (pkg_code,)) if pkg_code else None
-            opening = balance + (pkg["price_paisa"] if pkg else 0) + 20_000
-            history = [(-20, opening, "Sandbox opening balance")]
-            if pkg:
-                history.append((-3, -pkg["price_paisa"], f"{pkg['name']} activation"))
-            for days_ago, amount, desc in history:
-                running += amount
-                conn.execute("INSERT INTO transactions (reference, account_id, type, amount_paisa, balance_after_paisa, description, package_id, created_at) "
-                             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                             (f"DEMO-{i}{abs(days_ago):02d}{'P' if amount < 0 else 'R'}", acc_id, "package_purchase" if amount < 0 else "recharge",
-                              amount, running, desc, pkg["id"] if (pkg and amount < 0) else None, iso(now_dt + timedelta(days=days_ago))))
-            adjust = balance - running
-            if adjust:
-                running += adjust
-                conn.execute("INSERT INTO transactions (reference, account_id, type, amount_paisa, balance_after_paisa, description, created_at) "
-                             "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                             (f"DEMO-{i}ADJ", acc_id, "recharge" if adjust > 0 else "usage_charge", adjust, running,
-                              "Sandbox recharge" if adjust > 0 else "Pay-as-you-go usage", iso(now_dt - timedelta(days=1))))
-            conn.execute("UPDATE accounts SET balance_paisa = ? WHERE id = ?", (running, acc_id))
-            if pkg:
-                tx_id = scalar(conn, "SELECT id FROM transactions WHERE account_id = ? AND amount_paisa < 0 AND package_id = ?", (acc_id, pkg["id"]))
-                act = now_dt - timedelta(days=3)
-                conn.execute("INSERT INTO subscriptions (account_id, package_id, transaction_id, package_name, price_paisa, data_total_mb, data_used_mb, "
-                             "onnet_total, onnet_used, offnet_total, offnet_used, sms_total, sms_used, activated_at, expires_at, status) "
-                             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')",
-                             (acc_id, pkg["id"], tx_id, pkg["name"], pkg["price_paisa"], pkg["data_mb"], int(pkg["data_mb"] * used),
-                              pkg["onnet_minutes"], int(pkg["onnet_minutes"] * used), pkg["offnet_minutes"], int(pkg["offnet_minutes"] * used),
-                              pkg["sms"], int(pkg["sms"] * used * 0.2), iso(act), iso(act + timedelta(days=pkg["validity_days"]))))
+            build_ledger(conn, i, uid, acc_id, phone, balance, used, now_dt)
+            customers[phone] = uid
+        agents = {p: scalar(conn, "SELECT id FROM users WHERE phone = ?", (p,)) for _, p, _ in DEMO_AGENTS}
+        build_support_history(conn, customers, agents, now_dt)
         conn.execute("INSERT INTO outages (city, service, severity, status, description, is_simulated, starts_at, created_at) "
                      "VALUES ('Karachi', 'data', 'major', 'active', ?, 1, ?, ?)",
                      (DEMO_OUTAGE, utcnow(), utcnow()))

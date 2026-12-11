@@ -146,8 +146,8 @@ def create_ticket():
     ticket, reused = ticket_service.create_or_reuse(
         g.db, customer_id=g.user["id"], conversation_id=None, category=category, department=data.category, priority=priority,
         reason=data.description[:300], summary=data.description, incident_key=f"form:{data.category}", handover=False, actor=g.user)
-    if not reused:
-        convs.add_message(g.db, ticket["conversation_id"], "customer", data.description, sender_user_id=g.user["id"], input_mode="text")
+    # A repeat report of the same issue is added to the open complaint, so the agent sees the new details.
+    convs.add_message(g.db, ticket["conversation_id"], "customer", data.description, sender_user_id=g.user["id"], input_mode="text")
     return jsonify({"ticket": ticket_service.view(g.db, ticket, g.user), "reused": reused}), (200 if reused else 201)
 
 

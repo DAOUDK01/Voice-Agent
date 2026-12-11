@@ -108,11 +108,14 @@ export default function Call() {
   useEffect(() => { if (textOpen && started) inputRef.current?.focus(); }, [textOpen, started]);
 
   const lastAi = useMemo(() => [...call.messages].reverse().find((m) => m.sender === "ai" || m.sender === "agent"), [call.messages]);
+  const lastAgent = useMemo(() => [...call.messages].reverse().find((m) => m.sender === "agent"), [call.messages]);
   const quote = call.lastTurn?.quote && call.conversation?.pending_confirmation ? call.lastTurn.quote : null;
   // Hide the popup once answered; a new quote (new token) shows it again.
   const [quoteDismissed, setQuoteDismissed] = useState(false);
   useEffect(() => { setQuoteDismissed(false); }, [quote?.token]);
   const ticket = call.conversation?.ticket;
+  // A complaint was just created or updated in this call: show its tracking-ID popup right away.
+  useEffect(() => { if (ticket?.id) window.dispatchEvent(new Event("ticket-alerts:check")); }, [ticket?.id, ticket?.status]);
 
   const submit = (e) => {
     e?.preventDefault();
@@ -213,6 +216,20 @@ export default function Call() {
                 ? "A support agent is now handling your conversation. The AI assistant is paused. Chat with the agent in the panel."
                 : "Your conversation has been handed to our support team. The AI assistant is paused while you wait. Keep this page open or follow up from Complaints."}
             </Alert>
+          )}
+
+          {handover && lastAgent && (
+            <div key={lastAgent.id} className="support-msg" role="status" aria-live="polite" data-testid="support-message">
+              <div className="support-msg-head">
+                <span className="support-avatar" aria-hidden><Headphones size={16} /></span>
+                <span className="grow"><span className="bold">{lastAgent.sender_name || "Agent"}</span> <span className="muted">· Customer support</span></span>
+                <span className="tiny muted">{lastAgent.created_at ? time(lastAgent.created_at) : ""}</span>
+              </div>
+              <div className={`support-msg-text ${hasUrdu(lastAgent.text) ? "urdu-text" : ""}`} dir="auto" lang={hasUrdu(lastAgent.text) ? "ur" : undefined}>
+                {lastAgent.fresh ? <Words text={lastAgent.text} stagger={35} /> : lastAgent.text}
+              </div>
+              <div className="tiny muted">Reply in the chat panel{call.speakerMuted ? "" : " · read aloud"}.</div>
+            </div>
           )}
 
           {!started ? (

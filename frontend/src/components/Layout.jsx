@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import { useInterval } from "../lib/hooks";
 import { relative } from "../lib/format";
 import { Badge } from "./ui";
+import TicketAlerts from "./TicketAlerts";
 
 export const PRODUCT = "AI Voice Assisstant For Automated Customer Support Using Intelligent Decision Making";
 
@@ -135,6 +136,7 @@ export default function Layout({ nav, sub, topRight }) {
         <main className="content" id="main">
           <Outlet />
         </main>
+        {user?.role === "customer" && <TicketAlerts />}
         <div className="footer-note">
           {PRODUCT} · Independent sandbox service using synthetic accounts. Not affiliated with, endorsed by or operated by Jazz. <Badge>Demo data</Badge>
         </div>
