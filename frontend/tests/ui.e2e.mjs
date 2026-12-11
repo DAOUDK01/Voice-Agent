@@ -19,6 +19,15 @@ const browser = await chromium.launch({
 async function newPage(opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ["microphone"], ...opts });
   const page = await ctx.newPage();
+  // Complaint / assignment popups (real app behaviour) are confirmed so they don't block the checks.
+  for (const [id, btn] of [["ticket-alert", "OK"], ["assignment-alert", "Later"]]) {
+    await page.addLocatorHandler(page.getByTestId(id), async () => {
+      for (let i = 0; i < 10 && await page.getByTestId(id).isVisible().catch(() => false); i++) {
+        await page.getByRole("dialog").getByRole("button", { name: btn }).click();
+        await page.waitForTimeout(150);
+      }
+    }, { noWaitAfter: true });
+  }
   page.on("pageerror", (e) => consoleErrors.push(`${page.url()} :: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) consoleErrors.push(`${page.url()} :: ${m.text()}`); });
   return { ctx, page };

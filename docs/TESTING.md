@@ -29,9 +29,9 @@ npm run test:voice; npm run test:tickets                    # voice call; suppor
 | `evaluation/e2e_api_journey.py` | live HTTP end-to-end | **43/43 passed** |
 | `evaluation/concurrency_check.py` | live parallel requests | **2/2 passed** |
 | `frontend/tests/ui.e2e.mjs` | browser UI end-to-end | **40/40 passed** |
-| `backend/tests/test_ticket_chat.py` | API: agent reply ↔ customer reply, unread counts, notification | **1/1 passed** |
+| `backend/tests/test_ticket_chat.py` | API: agent reply ↔ customer reply, unread counts, notifications, demo data consistency | **4/4 passed** |
 | `frontend/tests/voice.e2e.mjs` | voice call with WAV-file microphone, incl. live captions and real spoken EN/UR questions via Groq | **13/13 passed** |
-| `frontend/tests/tickets.e2e.mjs` | two browsers: customer files complaint, agent claims + replies, both see each other live, agent resolves | **7/7 passed** |
+| `frontend/tests/tickets.e2e.mjs` | multi-browser: complaint, tracking-ID / agent-assigned / new-reply popups, reply from popup, agent assignment popup, live-call handover message | **12/12 passed** |
 | `evaluation/retrieval_eval.py` | AI: retrieval | see [AI_MODELS.md](AI_MODELS.md#retrieval-evaluation-measured) |
 | `evaluation/decision_eval.py` | AI: decisions | see [AI evaluation](#ai-evaluation) |
 
@@ -144,6 +144,9 @@ Latency is the server-side decision time only. It excludes STT, TTS, network and
 | D18 | Medium (AI) | "Can you hear me?" opened a complaint ticket | Unknown input escalated after two knowledge misses | `hearing_check` intent answered directly; unknown input is clarified, never ticketed | `test_hearing_check_answered_not_ticketed` |
 | D19 | Medium (UX) | No live transcription: the customer saw nothing until the whole reply came back | Server STT only transcribed the finished utterance | Live captions: browser recogniser words when available, otherwise ~1 s audio snapshots via Groq (capped per minute); animated word reveal; display only, final transcript unchanged | `voice.e2e.mjs` "live caption shows the words" (EN + UR) |
 | D20 | Medium (support flow) | Agents had to Claim, then Accept, before they could reply; customers were not told of replies | Chat only allowed after explicit accept; no reply notification or unread count for customers | First agent reply accepts the ticket; customer gets a notification and an unread badge; complaints list refreshes live | `test_ticket_chat.py`, `tickets.e2e.mjs` |
+| D21 | Medium (support flow) | Customer was not told when an agent took their complaint; agents were not alerted to new assignments | No assignment notification; no popups | Customer popup with the tracking ID for complaint registered / agent assigned / new reply (with the agent's words and a reply box) / resolved; agent popup for newly assigned tickets; agent replies shown and read aloud on the call screen during a handover | `test_customer_notified_when_agent_assigned`, `tickets.e2e.mjs` |
+| D22 | Medium (data) | Demo accounts had almost no history (2-3 transactions, no past packages, calls or complaints) | Minimal seed | ~3 months of consistent ledger per customer (replays exactly to the documented balance), expired + active subscriptions, past calls with transcripts, complaints at different stages, notifications | `test_demo_accounts_have_consistent_history` |
+| D23 | Low (support flow) | A second complaint about the same issue silently dropped the new description | Reused ticket skipped the message insert | New details are added to the open complaint's conversation | `test_repeat_complaint_details_reach_the_open_ticket` |
 
 ## Not tested / blocked
 

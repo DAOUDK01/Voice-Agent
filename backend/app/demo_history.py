@@ -189,6 +189,9 @@ def _ticket(conn, *, customer_id, conversation_id, category, dept, priority, sta
     if feedback:
         conn.execute("INSERT INTO feedback (user_id, ticket_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?)",
                      (customer_id, tid, feedback[0], feedback[1], iso(last)))
+    if agent_id:  # the handling agent has read the conversation up to its last message
+        last_msg = scalar(conn, "SELECT COALESCE(MAX(id), 0) FROM messages WHERE conversation_id = ?", (conversation_id,))
+        conn.execute("INSERT INTO ticket_reads (ticket_id, user_id, last_read_message_id) VALUES (?, ?, ?)", (tid, agent_id, last_msg))
     return tid, ref
 
 

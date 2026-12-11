@@ -154,8 +154,11 @@ try {
   // 8. live call handover: the agent's message is shown on the call screen
   // (complaint popups that arrive meanwhile are confirmed with OK)
   await cust.page.addLocatorHandler(cust.page.getByTestId("ticket-alert"), async () => {
-    await cust.page.getByRole("dialog").getByRole("button", { name: "OK" }).click();
-  });
+    for (let i = 0; i < 10 && await cust.page.getByTestId("ticket-alert").isVisible().catch(() => false); i++) {
+      await cust.page.getByRole("dialog").getByRole("button", { name: "OK" }).click();
+      await cust.page.waitForTimeout(150);
+    }
+  }, { noWaitAfter: true });
   await cust.page.goto(`${BASE}/app/call`);
   await cust.page.getByRole("button", { name: /Start with typing instead/ }).click();
   await cust.page.locator("#call-input").waitFor({ timeout: 15000 });
@@ -164,11 +167,13 @@ try {
   const badge = cust.page.locator("a .badge", { hasText: "Ticket JZ-" }).first();
   await badge.waitFor({ timeout: 20000 });
   const ref3 = (await badge.textContent()).replace("Ticket", "").trim();
-  if (await cust.page.getByTestId("ticket-alert").isVisible().catch(() => false)) await cust.page.getByRole("button", { name: "OK" }).click();
   const bill = await session("03000000011", "Agent@2026"); // Billing
   await bill.page.addLocatorHandler(bill.page.getByTestId("assignment-alert"), async () => {
-    await bill.page.getByRole("dialog").getByRole("button", { name: "Later" }).click();
-  });
+    for (let i = 0; i < 10 && await bill.page.getByTestId("assignment-alert").isVisible().catch(() => false); i++) {
+      await bill.page.getByRole("dialog").getByRole("button", { name: "Later" }).click();
+      await bill.page.waitForTimeout(150);
+    }
+  }, { noWaitAfter: true });
   await bill.page.goto(`${BASE}/agent`);
   for (const tab of ["My tickets", "Department queue"]) {
     await bill.page.getByRole("tab", { name: tab }).click();
@@ -184,7 +189,6 @@ try {
   const live = `Hi, this is Sana from billing. I can see the Rs 50 charge and I'm checking it now (${stamp}).`;
   await bill.page.fill("#agent-reply", live);
   await bill.page.keyboard.press("Enter");
-  if (await cust.page.getByTestId("ticket-alert").isVisible().catch(() => false)) await cust.page.getByRole("button", { name: "OK" }).click();
   await cust.page.getByTestId("support-message").filter({ hasText: live }).waitFor({ timeout: 15000 });
   check("during a live call the agent's message is shown on the call screen", /Sana/.test(await cust.page.getByTestId("support-message").textContent()));
   await bill.page.getByRole("button", { name: "Resolve" }).click();

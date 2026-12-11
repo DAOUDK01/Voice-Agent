@@ -42,6 +42,15 @@ async function session(micFile, { phone = "03021234567", language = null } = {})
   });
   const ctx = await browser.newContext({ permissions: ["microphone"] });
   const page = await ctx.newPage();
+  // Complaint / assignment popups (real app behaviour) are confirmed so they don't block the checks.
+  for (const [id, btn] of [["ticket-alert", "OK"], ["assignment-alert", "Later"]]) {
+    await page.addLocatorHandler(page.getByTestId(id), async () => {
+      for (let i = 0; i < 10 && await page.getByTestId(id).isVisible().catch(() => false); i++) {
+        await page.getByRole("dialog").getByRole("button", { name: btn }).click();
+        await page.waitForTimeout(150);
+      }
+    }, { noWaitAfter: true });
+  }
   const logs = [];
   page.on("console", (m) => logs.push(m.text()));
   page.on("pageerror", (e) => logs.push(`pageerror: ${e.message}`));

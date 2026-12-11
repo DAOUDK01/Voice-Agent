@@ -91,9 +91,9 @@ Log in with **phone number + password**. Any format works: `03001234567`, `0300-
 
 | Role | Name | Phone | Password | Notes |
 |---|---|---|---|---|
-| Customer | Ayesha Khan | `0300-1234567` | `Customer@2026` | Rs 750, active weekly package, Islamabad |
-| Customer | Usman Ali | `0301-1234567` | `Customer@2026` | **Rs 45 (low balance)**, Karachi, area has a simulated outage |
-| Customer | Fatima Noor | `0302-1234567` | `Customer@2026` | Rs 3,000, monthly package |
+| Customer | Ayesha Khan | `0300-1234567` | `Customer@2026` | Rs 750, Weekly Super Plus active, Islamabad. 3 months of recharges/packages, 2 past calls, a closed billing complaint (handled by Sana) |
+| Customer | Usman Ali | `0301-1234567` | `Customer@2026` | **Rs 45 (low balance)**, no package, Karachi (simulated outage). Open network complaint waiting in the Technical queue |
+| Customer | Fatima Noor | `0302-1234567` | `Customer@2026` | Rs 3,000, We5 Gupshup active, Sargodha. Critical SIM complaint: agent Hina has replied and is waiting for her answer (popup on login) |
 | Agent | Sana Malik | `0300-0000011` | `Agent@2026` | Billing |
 | Agent | Ahmed Raza | `0300-0000012` | `Agent@2026` | Technical Support |
 | Agent | Hina Shah | `0300-0000013` | `Agent@2026` | SIM & Security |
@@ -138,7 +138,7 @@ Commands and the latest results from this machine (11 Dec 2026):
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest                         # 90 passed
+.\.venv\Scripts\python.exe -m pytest                         # 93 passed
 .\.venv\Scripts\python.exe evaluation\decision_eval.py        # AI decision evaluation (no server needed)
 ```
 
@@ -158,7 +158,8 @@ cd backend
 cd frontend
 npm run test:e2e      # browser UI checks
 npm run test:voice    # voice call: live captions, barge-in, mute, no frozen turns
-npm run test:tickets  # complaint chat: customer <-> support agent, live replies, resolve
+npm run test:tickets  # complaint chat + popups: tracking ID, agent assigned, new reply, live call handover
+# (run `manage.py reset-demo` first if a previous run stopped half-way)
 ```
 
 - `concurrency_check.py` uses Fatima Noor's account. Run `.\start.bat --reset` (or
